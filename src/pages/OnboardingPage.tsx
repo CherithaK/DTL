@@ -78,14 +78,15 @@ export const OnboardingPage: React.FC = () => {
     <div className="min-h-screen bg-[#FAF7F2] flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-[#C86D51] text-white font-bold text-2xl flex items-center justify-center mx-auto shadow-sm">
-            H
+        <header className="relative isolate overflow-hidden rounded-3xl bg-[#34291f] text-white">
+          <img src="/meals/dosa-cover.webp" alt="" className="absolute inset-0 -z-20 w-full h-full object-cover" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/55 to-black/10" />
+          <div className="p-6 pt-12">
+            <img src="/icons/hearth-192.png" width="40" height="40" alt="" className="rounded-xl mb-3" />
+            <h1 className="text-4xl font-bold tracking-tight">{t.appName}</h1>
+            <p className="text-sm mt-2 max-w-56">{t.onboarding.introTitle}</p>
           </div>
-          <h1 className="text-2xl font-bold text-[#2C2A29]">{t.appName}</h1>
-          <p className="text-sm font-medium text-[#C86D51]">{t.onboarding.introTitle}</p>
-          <p className="text-xs text-[#6B6560] leading-relaxed">{t.onboarding.introSubtitle}</p>
-        </div>
+        </header>
 
         {/* Language Selector */}
         <div className="bg-white rounded-2xl border border-[#E5DDD0] p-4">

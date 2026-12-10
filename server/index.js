@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -7,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import householdRoutes from './routes/householdRoutes.js';
 import pantryRoutes from './routes/pantryRoutes.js';
 import mealRoutes from './routes/mealRoutes.js';
+import callRoutes from './routes/callRoutes.js';
 import planRoutes from './routes/planRoutes.js';
 
 initSchema();
@@ -20,6 +22,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/households', householdRoutes);
 app.use('/api/pantry', pantryRoutes);
 app.use('/api/meals', mealRoutes);
+app.use('/api/call', callRoutes);
 app.use('/api/plans', planRoutes);
 
 app.get('/api/health', (_req, res) => {
@@ -49,6 +52,16 @@ app.use((err, _req, res, _next) => {
 });
 
 const PORT = Number(process.env.PORT || 3001);
-app.listen(PORT, () => {
+app.listen(PORT, (error) => {
+  if (error) {
+    console.error('Hearth could not start:', error.message);
+    process.exitCode = 1;
+    return;
+  }
   console.log(`Hearth server running on http://localhost:${PORT}`);
+  if (process.platform === 'win32' && process.argv.includes('--open-mobile')) {
+    spawn('explorer.exe', [`http://localhost:${PORT}/mobile.html`], {
+      detached: true, stdio: 'ignore', windowsHide: true
+    }).unref();
+  }
 });

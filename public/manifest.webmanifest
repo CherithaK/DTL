@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Hearth · Household Meal Planner",
+  "short_name": "Hearth",
+  "description": "Plan household meals together and keep track of your pantry.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
+  "icons": [
+    {
+      "src": "/icons/hearth-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/hearth-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

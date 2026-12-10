@@ -12,6 +12,7 @@ import { apiFetch } from '../api';
 import { useApp } from '../context/AppContext';
 import { ConsumptionEstimateItem, FairnessMetrics, MealSlot, SlotPlanData } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
+import { KitchenCall } from '../components/KitchenCall';
 import { Modal } from '../components/Modal';
 
 interface HomePageProps {
@@ -116,6 +117,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToMeals }) => {
           })}
         </div>
       </header>
+      <KitchenCall />
 
       {/* Breakfast / Lunch / Dinner Pills */}
       <div className="flex gap-2" role="tablist" aria-label="Daily meal slots">

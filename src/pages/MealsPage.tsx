@@ -3,6 +3,7 @@ import { Check, Lock, Plus, Search, ShieldAlert, ShoppingBasket, Trash2 } from '
 import { apiFetch } from '../api';
 import { useApp } from '../context/AppContext';
 import { FairnessMetrics, Meal, MealIngredient, MealSlot, SlotPlanData } from '../types';
+import { MealFinder } from '../components/MealFinder';
 import { MealCard } from '../components/MealCard';
 import { Modal } from '../components/Modal';
 
@@ -224,6 +225,8 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
           </button>
         ))}
       </div>
+
+      {!loading && <MealFinder key={activeSlot} slot={activeSlot} meals={meals} onInspect={setInspectMeal} />}
 
       {/* Search Bar & Color Legend */}
       <div className="space-y-2">

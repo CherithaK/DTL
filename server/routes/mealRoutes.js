@@ -1,3 +1,4 @@
+import { findMeal } from '../mealFinder.js';
 import express from 'express';
 import { db } from '../db.js';
 import { requireAuth, requireCookOrAdmin, requireHousehold } from '../auth.js';
@@ -32,6 +33,14 @@ export function getHouseholdMembersWithAllergies(householdId) {
     allergies: map.get(m.id) || [],
   }));
 }
+
+router.post('/voice', requireAuth, requireHousehold, express.raw({type:'audio/wav',limit:800044}), (req, res) =>
+  findMeal(req, res, getHouseholdMembersWithAllergies(req.user.householdId))
+);
+
+router.post('/find', requireAuth, requireHousehold, (req, res) =>
+  findMeal(req, res, getHouseholdMembersWithAllergies(req.user.householdId))
+);
 
 router.get('/', requireAuth, requireHousehold, (req, res) => {
   const date = String(req.query.date || new Date().toISOString().slice(0, 10));

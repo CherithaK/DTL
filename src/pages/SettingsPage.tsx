@@ -24,6 +24,7 @@ export const SettingsPage: React.FC = () => {
       <header>
         <h1 className="text-2xl font-bold text-[#2C2A29]">{t.settings.title}</h1>
       </header>
+      {window.self === window.top && <a href="/mobile.html" className="hidden md:inline-flex rounded-xl border border-[#E5DDD0] bg-white px-4 py-3 text-sm font-semibold">Open phone preview</a>}
 
       {/* Account Info */}
       <section className="bg-white rounded-2xl border border-[#E5DDD0] p-5 space-y-3">
