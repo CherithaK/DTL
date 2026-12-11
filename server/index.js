@@ -11,10 +11,11 @@ import mealRoutes from './routes/mealRoutes.js';
 import callRoutes from './routes/callRoutes.js';
 import planRoutes from './routes/planRoutes.js';
 
-initSchema();
-seedCatalogIfEmpty();
+if (!process.env.VERCEL) { initSchema(); seedCatalogIfEmpty(); }
 
 const app = express();
+export default app;
+app.disable('x-powered-by');
 app.use(express.json({ limit: '2mb' }));
 
 // API routes
@@ -26,18 +27,18 @@ app.use('/api/call', callRoutes);
 app.use('/api/plans', planRoutes);
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, gnaniConfigured: Boolean(process.env.GNANI_API_KEY?.trim()) });
 });
 
 // Serve static meal images from public/meals if present
 const publicDir = path.resolve(process.cwd(), 'public');
-if (fs.existsSync(publicDir)) {
+if (!process.env.VERCEL && fs.existsSync(publicDir)) {
   app.use(express.static(publicDir));
 }
 
 // Serve built frontend in production
 const distDir = path.resolve(process.cwd(), 'dist');
-if (fs.existsSync(distDir)) {
+if (!process.env.VERCEL && fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get('{*splat}', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
@@ -47,12 +48,12 @@ if (fs.existsSync(distDir)) {
 
 // Error handler
 app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(500).json({ error: err.message || 'Internal server error' });
+  console.error(err.name, err.code);
+  res.status(err.status || 500).json({error:'Could not complete this request.'});
 });
 
 const PORT = Number(process.env.PORT || 3001);
-app.listen(PORT, (error) => {
+if (!process.env.VERCEL) app.listen(PORT, (error) => {
   if (error) {
     console.error('Hearth could not start:', error.message);
     process.exitCode = 1;

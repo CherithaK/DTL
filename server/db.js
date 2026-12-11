@@ -2,16 +2,25 @@ import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import fs from 'node:fs';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+export const requestDb = new AsyncLocalStorage();
+let local;
+if (!process.env.VERCEL) {
+  const folder = path.resolve(process.cwd(), 'data');
+  fs.mkdirSync(folder, {recursive: true});
+  local = new DatabaseSync(process.env.DB_PATH || path.join(folder, 'hearth.db'));
+  local.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
 }
 
-const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'hearth.db');
-export const db = new DatabaseSync(DB_PATH);
-
-db.exec('PRAGMA foreign_keys = ON;');
-db.exec('PRAGMA journal_mode = WAL;');
+// Each concurrent cloud request has its own private SQLite snapshot.
+export const db = new Proxy({}, {
+  get(_, property) {
+    const connection = requestDb.getStore() || local;
+    const value = connection[property];
+    return typeof value === 'function' ? value.bind(connection) : value;
+  }
+});
 
 export function initSchema() {
   db.exec(`

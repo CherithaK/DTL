@@ -23,6 +23,16 @@ export const OnboardingPage: React.FC = () => {
   const [joiningCode, setJoiningCode] = useState('');
   const [allergies, setAllergies] = useState<string[]>([]);
 
+  async function enterDemo() {
+    setSubmitting(true);
+    try {
+      const result = await apiFetch<{token:string; user:User}>('/api/auth/demo',{method:'POST'});
+      await setAuthSession(result.token, result.user);
+    } catch (error) {
+      notify((error as Error).message, 'error');
+    } finally { setSubmitting(false); }
+  }
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -87,6 +97,14 @@ export const OnboardingPage: React.FC = () => {
             <p className="text-sm mt-2 max-w-56">{t.onboarding.introTitle}</p>
           </div>
         </header>
+
+        {!user && <div className="space-y-2 text-center">
+          <button type="button" onClick={enterDemo} disabled={submitting}
+            className="w-full rounded-2xl py-4 px-5 bg-[#264535] text-white font-bold shadow-sm disabled:opacity-60">
+            {submitting ? 'Opening kitchen…' : 'Try the voice demo →'}
+          </button>
+          <p className="text-sm text-[#62594e]">Plan tomorrow’s meals with a sample family and pantry.</p>
+        </div>}
 
         {/* Language Selector */}
         <div className="bg-white rounded-2xl border border-[#E5DDD0] p-4">

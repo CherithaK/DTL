@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { db } from '../db.js';
 import {
@@ -10,6 +11,32 @@ import {
 } from '../auth.js';
 
 const router = express.Router();
+
+// The presenter gets an isolated household without a shared password.
+router.post('/demo', (req, res) => {
+  const key = randomBytes(10).toString('hex');
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const h = db.prepare('INSERT INTO households(name, joining_code) VALUES(?,?)')
+      .run('The Rao family', key.slice(0,8).toUpperCase()).lastInsertRowid;
+    const member = db.prepare("INSERT INTO users(username,display_name,password_hash,household_id,role,is_cook) VALUES(?,?,'!',?,?,?)");
+    const id = member.run('host_'+key, 'Ananya', h, 'admin', 1).lastInsertRowid;
+    member.run('guest_'+key, 'Arjun', h, 'member', 0);
+    member.run('family_'+key, 'Lakshmi', h, 'member', 0);
+    db.prepare('UPDATE households SET created_by=? WHERE id=?').run(id,h);
+    const stock = db.prepare("INSERT INTO pantry_items(household_id,name,quantity,unit) VALUES(?,?,?,?)");
+    for (const name of ['Rice & Lentil Batter','Cooking Oil','Potatoes','Onions','Mustard Seeds','Rice','Toor Dal','Tomatoes','Wheat Flour','Cumin Seeds','Turmeric Powder','Paneer']) {
+      stock.run(h,name,1000,['Rice & Lentil Batter','Cooking Oil'].includes(name)?'ml':'g');
+    }
+    const user = formatUser(db.prepare('SELECT * FROM users WHERE id=?').get(id));
+    const {token} = createSession(id);
+    db.exec('COMMIT');
+    res.status(201).json({user,token});
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+});
 
 router.post('/register', (req, res) => {
   const { username, password, displayName, language } = req.body || {};
