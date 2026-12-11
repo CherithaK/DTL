@@ -10,7 +10,7 @@ export async function hearMeal(wav, language, key) {
   form.set('language_code', language);
   form.set('model', 'prisma-v3.0');
   const response = await fetch('https://api.vachana.ai/stt/v3', {
-    method:'POST', headers:{'X-API-Key-ID':key}, body:form, signal:AbortSignal.timeout(25000)
+    method:'POST', headers:{'X-API-Key-ID':key}, body:form, signal:AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error('Speech recognition is unavailable. Check the Gnani project’s speech access or type your question.');
   const data = await response.json();
@@ -29,7 +29,7 @@ export async function speakMeal(meal, language, key) {
 export async function speakText(reply, language, key) {
   try {
     const response = await fetch('https://api.vachana.ai/api/v1/tts/inference', {
-      method:'POST', headers:{'X-API-Key-ID':key,'Content-Type':'application/json'}, signal:AbortSignal.timeout(20000),
+      method:'POST', headers:{'X-API-Key-ID':key,'Content-Type':'application/json'}, signal:AbortSignal.timeout(7500),
       body:JSON.stringify({text:reply, language, voice:'Shivani', model:'timbre-v3.0', audio_config:{sample_rate:48000,container:'wav'}})
     });
     if (response.ok) {

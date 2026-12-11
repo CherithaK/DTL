@@ -1,3 +1,4 @@
+import { voiceKey } from './voiceAccess.js';
 import { hearMeal, speakMeal, voiceLanguage } from './mealSpeech.js';
 import { db } from './db.js';
 import { evaluateAllergySafety, evaluateFeasibility, hydrateMeals } from './intelligence.js';
@@ -23,7 +24,7 @@ export async function findMeal(req, res, members) {
   } else if (typeof question !== 'string' || !question.trim() || question.length > 300) {
     return res.status(400).json({ error: 'Enter a request of up to 300 characters.' });
   }
-  const key = process.env.GNANI_API_KEY;
+  const key = voiceKey(req);
   if (!key) return res.status(503).json({ error: 'The meal finder needs a Gnani project key.' });
   const household = req.user.householdId;
   const rows = db.prepare('SELECT * FROM meals WHERE category = ? AND (household_id IS NULL OR household_id = ?) ORDER BY id DESC LIMIT 100').all(slot, household);

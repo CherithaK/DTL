@@ -1,3 +1,4 @@
+import { voiceKey } from './voiceAccess.js';
 import { spawn } from 'node:child_process';
 import express from 'express';
 import path from 'node:path';
@@ -27,7 +28,7 @@ app.use('/api/call', callRoutes);
 app.use('/api/plans', planRoutes);
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, gnaniConfigured: Boolean(process.env.GNANI_API_KEY?.trim()) });
+  res.json({ ok: true, gnaniConfigured: Boolean(voiceKey(_req)) });
 });
 
 // Serve static meal images from public/meals if present

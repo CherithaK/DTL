@@ -1,3 +1,9 @@
+const invite = new URLSearchParams(location.hash.slice(1)).get('demo');
+if (invite && /^[a-f0-9]{24}$/.test(invite)) {
+  localStorage.setItem('hearth_invite', invite);
+  history.replaceState(null,'',location.pathname+location.search);
+}
+
 const TOKEN_KEY = 'hearth_auth_token';
 
 export function getStoredToken(): string | null {
@@ -22,6 +28,8 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  const access = localStorage.getItem('hearth_invite');
+  if (access && path.startsWith('/api/')) headers.set('X-Hearth-Invite',access);
   const res = await fetch(path, {
     ...options,
     headers,
