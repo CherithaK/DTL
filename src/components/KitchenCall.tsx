@@ -38,6 +38,7 @@ export function KitchenCall(){
   const {user,language:appLanguage,t}=useApp();
   const ui=t.call;
   const [engine,setEngine]=useState(ui.planner);
+  const [checked,setChecked]=useState(false);
   const [basket,setBasket]=useState('');
   const [adding,setAdding]=useState(false);
   const useBrowser=useRef(true);
@@ -81,7 +82,7 @@ export function KitchenCall(){
       if(!mounted)return;
       hasGnani.current=status.gnaniConfigured;useBrowser.current=!status.gnaniConfigured;
       setEngine(status.gnaniConfigured?'Gnani':ui.browser+' · '+ui.builtin);
-    }).catch(()=>setEngine(ui.browser+' · '+ui.builtin));
+    }).catch(()=>setEngine(ui.browser+' · '+ui.builtin)).finally(()=>{if(mounted)setChecked(true);});
     apiFetch<{slots:Record<MealSlot,SlotPlanData>}>('/api/plans/today?date='+date.current).then(({slots:day})=>{
       if(!mounted||touched.current)return;
       const existing:Plan={};
@@ -191,7 +192,8 @@ export function KitchenCall(){
       conversation.current=r.state;
       setChoices(r.choices||{});
       const target=r.state.focus==='all'?'dinner':r.state.focus;
-      setFocus(target);setExpanded(['options','more'].includes(r.state.action)||(!draft.current[target]&&r.state.action==='change'));
+      setFocus(target);
+      if(r.state.action!=='talk')setExpanded(['options','more'].includes(r.state.action));
       if(slots.some(s=>draft.current[s]?.id!==r.plan[s]?.id)){setSaved(false);setBasket('');}
       draft.current=r.plan;setPlan(r.plan);
       addLine(ui.you+' · '+r.heard);addLine('Hearth · '+r.reply);setTyped('');
@@ -201,6 +203,16 @@ export function KitchenCall(){
       setPhase('Paused');setMessage((e as Error).message);
     }}
   }
+  function takeTurn(){
+    if(microphone.current && session.current){
+      ++playback.current;
+      microphone.current('hold');
+      player.current?.pause();
+      window.speechSynthesis?.cancel();
+      return session.current;
+    }
+    return restart();
+  }
   function restart(){
     disconnect();
     const c=new AbortController();session.current=c;setMessage('');
@@ -208,13 +220,19 @@ export function KitchenCall(){
   }
   function send(text:string){
     if(!text.trim()||phase==='Thinking')return;
-    void turn(restart(),{text:text.trim()});
+    void turn(takeTurn(),{text:text.trim()});
+  }
+  function explore(slot:MealSlot){
+    if(conversation.current)conversation.current.focus=slot;
+    setFocus(slot);
+    if(choices[slot]?.length)setExpanded(true);
+    else more(slot);
   }
   function choose(dish:Dish){
-    void turn(restart(),{text:dish.name,selection:{slot:focus,id:dish.id}});
+    void turn(takeTurn(),{text:dish.name,selection:{slot:focus,id:dish.id}});
   }
   function more(slot:MealSlot){
-    void turn(restart(),{text:hints[code][2]+' · '+getTranslations(code).slots[slot],optionsFor:slot});
+    void turn(takeTurn(),{text:hints[code][2]+' · '+getTranslations(code).slots[slot],optionsFor:slot});
   }
   async function groceries(){
     setAdding(true);
@@ -246,7 +264,7 @@ export function KitchenCall(){
     <div className="flex items-center gap-3">
       <div className={'voice-mark '+(connected?'active':'')}><AudioLines size={26}/></div>
       <div className="flex-1">
-        <p className="text-[11px] tracking-wide text-[#f6d699] font-semibold">{engine}{connected && <span> · {hasGnani.current?hints[appLanguage][0]+' · ':''}{SUPPORTED_LANGUAGES.find(l=>l.code===code)?.nativeLabel}</span>}</p>
+        <p className="text-[11px] tracking-wide text-[#f6d699] font-semibold">{engine}{!connected&&hasGnani.current&&<span> · {hints[appLanguage][0]}</span>}{connected && <span> · {hasGnani.current?hints[appLanguage][0]+' · ':''}{SUPPORTED_LANGUAGES.find(l=>l.code===code)?.nativeLabel}</span>}</p>
         <h2 className="font-bold text-xl tracking-tight">{ui.title}</h2>
         <p className="text-xs text-[#D9E8DA]">{new Date(date.current+'T12:00:00').toLocaleDateString(appLanguage+'-IN',{weekday:'long',month:'long',day:'numeric'})} · {ui.three}</p>
       </div>
@@ -255,7 +273,7 @@ export function KitchenCall(){
       <select aria-label={ui.voice} value={language} onChange={e=>{setLanguage(e.target.value);setDetected(e.target.value);}} className="bg-white/10 text-white border border-white/30 rounded-xl p-3 text-sm">
           {SUPPORTED_LANGUAGES.map(l=><option key={l.code} className="text-black" value={l.code+'-IN'}>{l.nativeLabel}</option>)}
       </select>
-      <button disabled={saving||adding} onClick={start} className="bg-[#F8E7BF] text-[#263B29] flex-1 justify-center flex items-center gap-2 rounded-xl px-3 py-3 font-bold text-sm"><Phone size={17}/>{ui.call}</button>
+      <button disabled={!checked||saving||adding} onClick={start} className="bg-[#F8E7BF] text-[#263B29] flex-1 justify-center flex items-center gap-2 rounded-xl px-3 py-3 font-bold text-sm"><Phone size={17}/>{ui.call}</button>
     </div> : <>
       <div className="flex gap-2 items-center flex-wrap">
         <span role="status" className="text-sm font-semibold flex items-center gap-1.5"><span className="w-2 h-2 bg-[#bde8a3] rounded-full animate-pulse"/>{ui[phase]}</span>
@@ -271,10 +289,10 @@ export function KitchenCall(){
       <div className="flex flex-wrap gap-2">
         {!expanded && (full?[prompts.dinner,prompts.lunch]:[prompts.veg,prompts.dosa]).map(prompt=>
           <button key={prompt} disabled={phase==='Thinking'} className="text-xs border border-white/40 rounded-full py-2 px-3 disabled:opacity-50" onClick={()=>send(prompt)}>{prompt}</button>)}
-        {!expanded && <button className="text-xs rounded-full py-2 px-3 bg-white/15" disabled={phase==='Thinking'} onClick={()=>{if(choices[focus]?.length)setExpanded(true);else more(focus);}}>{hints[appLanguage][1]}</button>}
+        {!expanded && <button className="text-xs rounded-full py-2 px-3 bg-white/15" disabled={phase==='Thinking'} onClick={()=>explore(focus)}>{hints[appLanguage][1]}</button>}
       </div>
       {expanded && <div className="rounded-2xl bg-black/15 p-2 space-y-2">
-        <div className="grid grid-cols-3 gap-1">{slots.map(s=><button key={s} disabled={phase==='Thinking'} aria-pressed={focus===s} className={'text-xs py-2 rounded-lg [overflow-wrap:anywhere] '+(focus===s?'bg-[#F8E7BF] text-[#203e32] font-semibold':'bg-white/10')} onClick={()=>{setFocus(s);if(!choices[s]?.length)more(s);}}>{t.slots[s]}</button>)}</div>
+        <div className="grid grid-cols-3 gap-1">{slots.map(s=><button key={s} disabled={phase==='Thinking'} aria-pressed={focus===s} className={'text-xs py-2 rounded-lg [overflow-wrap:anywhere] '+(focus===s?'bg-[#F8E7BF] text-[#203e32] font-semibold':'bg-white/10')} onClick={()=>explore(s)}>{t.slots[s]}</button>)}</div>
         {choices[focus]?.map((dish,i)=><button key={dish.id} disabled={phase==='Thinking'} onClick={()=>choose(dish)} className="w-full flex text-left items-center rounded-xl gap-2 px-3 py-2 bg-white/10 text-sm">
           <span className="font-bold text-[#f5d99d]">{i+1}</span>
           <span className="flex-1">{dish.name}</span>

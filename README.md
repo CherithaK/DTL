@@ -26,9 +26,9 @@ On Windows, double-click [Start-Hearth.cmd](./Start-Hearth.cmd) to launch the ph
 
 ## App and call languages
 
-Choose English, हिन्दी, ಕನ್ನಡ, తెలుగు or தமிழ் on the welcome screen or under **Settings**. The demo starts in your selected language. The interface preference is saved with the account and becomes the default for both the kitchen call and the meal finder. You can change the spoken language for a call without changing the app language. Older unsupported preferences fall back to English. Dish and ingredient names keep their catalogue spelling.
+Choose English, हिन्दी, ಕನ್ನಡ, తెలుగు or தமிழ் on the welcome screen or under **Settings**. The demo starts in your selected language. The interface preference is saved with the account and becomes the default for both the kitchen call and the meal finder. The language selector sets the greeting. In a Gnani presenter session, Prisma identifies the spoken language separately for each utterance. Speak English, then ask “ರಾತ್ರಿ ಊಟಕ್ಕೆ ಮೂರು ಬೇರೆ ಆಯ್ಕೆಗಳನ್ನು ಹೇಳಿ”. Try “give me three more”, “the second one”, and “what ingredients am I missing?” The call holds the current choices in memory, preserves the other meals on a swap and only saves on confirmation. Browser-only speech recognition is limited to the selected locale. Microphone interruption works best with headphones or echo cancellation. Older unsupported preferences fall back to English. Dish and ingredient names keep their catalogue spelling.
 
-Run `node --test tests/languages.test.js` to exercise all five language settings and meal revisions without using provider credits.
+Run `node --test tests/*.test.js` to exercise all five language settings and meal revisions without using provider credits.
 
 ## Configure voice
 
@@ -54,7 +54,7 @@ The call runs inside the app. A dialable telephone number would require a separa
 
 | Component | Role |
 | --- | --- |
-| Browser microphone | Captures a short mono recording and detects when the caller pauses. |
+| Browser microphone | Keeps the microphone open in a Gnani conversation, detects pauses and allows interruption. Ending the call releases the microphone. |
 | Gnani Prisma | Transcribes the recording in the selected language. |
 | Hearth and Gnani Evon | Hearth filters the catalog using recorded household allergies and adds pantry availability. Evon receives candidate dishes, the current plan and recent conversation so it can revise individual meals. |
 | Gnani Timbre | Produces the spoken reply. The in-app call can use browser speech synthesis if provider audio is unavailable. |
