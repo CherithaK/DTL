@@ -5,6 +5,10 @@ export function voiceLanguage(value) {
 }
 
 export async function hearMeal(wav, language, key) {
+  return (await transcribe(wav,language,key)).text;
+}
+
+export async function transcribe(wav, language, key) {
   const form = new FormData();
   form.set('audio_file', new Blob([wav], {type:'audio/wav'}), 'meal.wav');
   form.set('language_code', language);
@@ -14,7 +18,8 @@ export async function hearMeal(wav, language, key) {
   });
   if (!response.ok) throw new Error('Speech recognition is unavailable. Check the Gnani project’s speech access or type your question.');
   const data = await response.json();
-  return typeof data.transcript === 'string' ? data.transcript.trim() : '';
+  return {text:typeof data.transcript === 'string' ? data.transcript.trim() : '',
+    detected:voiceLanguage(data.detected_language_code)};
 }
 
 export async function speakMeal(meal, language, key) {
