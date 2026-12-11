@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { get, put } from '@vercel/blob';
+import { get, put, head } from '@vercel/blob';
 import app from '../server/index.js';
 import { requestDb, initSchema } from '../server/db.js';
 import { seedCatalogIfEmpty } from '../server/seed.js';
@@ -16,7 +16,8 @@ export default async function handler(req, res) {
   const end = res.end;
   try {
     const snapshot = await get(filename, {access:'private',useCache:false});
-    if (snapshot) writeFileSync(path, new Uint8Array(await new Response(snapshot.stream).arrayBuffer()));
+    const original = snapshot && Buffer.from(await new Response(snapshot.stream).arrayBuffer());
+    if (original) writeFileSync(path, original);
     phase='open';
     conn = new DatabaseSync(path);
     conn.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=DELETE;');
@@ -36,10 +37,19 @@ export default async function handler(req, res) {
       });
       if (res.statusCode < 400 && changes() !== before) {
         phase='write';
-        await put(filename,readFileSync(path),{
-          access:'private',addRandomSuffix:false,contentType:'application/octet-stream',
-          ...(snapshot ? {allowOverwrite:true,ifMatch:snapshot.blob.etag} : {})
-        });
+        // Blob downloads can return a quoted HTTP ETag. Use the storage
+        // metadata value for conditional writes and reject concurrent edits.
+        const options = {access:'private',addRandomSuffix:false,contentType:'application/octet-stream'};
+        const data = readFileSync(path);
+        if (!snapshot) await put(filename,data,options);
+        else {
+          const metadata=await head(filename);
+          const latest=await get(filename,{access:'private',useCache:false});
+          const unchanged=latest && original.equals(Buffer.from(await new Response(latest.stream).arrayBuffer()));
+          if (!unchanged) throw Error('Concurrent update');
+          const tag=metadata.etag.replace(/^W\//,'').replaceAll('"','');
+          await put(filename,data,{...options,allowOverwrite:true,ifMatch:tag});
+        }
       }
       res.end = end;
       end.apply(res,args);
