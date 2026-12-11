@@ -227,7 +227,7 @@ export function KitchenCall(){
           const r=event.turn;
           answer=r.reply;
           setPending('');
-          setEngine(r.engine==='evon'?'Gnani Evon':ui.builtin);
+          setEngine(r.engine==='evon'?'Gnani Evon':hasGnani.current?'Gnani · '+ui.builtin:ui.builtin);
           conversation.current=r.state;
           setChoices(r.choices||{});
           const target=r.state.focus==='all'?'dinner':r.state.focus;

@@ -148,3 +148,25 @@ test('streamed calls show what was heard, then the draft, then audio',async t=>{
   const json=await (await post('application/json')).json();
   assert.deepEqual(json,{...events[1].turn,audio:null});
 });
+
+test('a vague speed preference cannot turn into an invented time limit',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify({
+    focus:'dinner',action:'options',maxMinutes:14
+  })}}]}));
+  const a=await run('I am tired. Can you suggest quick dinner options?',undefined,{key:'mock'});
+  assert.equal(a.state.times.dinner,0);
+  assert.equal(a.choices.dinner.length,3);
+  assert.ok(a.reply.includes('keep it easy'));
+  const b=await run('more',a.state);
+  assert.equal(b.choices.dinner.length,3);
+});
+test('no matches blocks invented dishes and the caller can revisit the list',async t=>{
+  const a=await run('dinner options',undefined,{meals:meals.slice(0,6)});
+  t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:"Chole Bhature, Pizza, Pesto Pasta?"}}]}));
+  const b=await run('three more options',a.state,{key:'mock',meals:meals.slice(0,6)});
+  assert.doesNotMatch(b.reply,/Pizza/);
+  assert.equal(b.state.exhausted,true);
+  const c=await run('yes',b.state,{meals:meals.slice(0,6)});
+  assert.deepEqual(c.state.choices.dinner,a.state.choices.dinner);
+  assert.deepEqual(c.selected,a.selected);
+});
