@@ -18,7 +18,7 @@ function getTodayDate(queryDate) {
   if (typeof queryDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(queryDate)) {
     return queryDate;
   }
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
 }
 
 router.get('/today', requireAuth, requireHousehold, (req, res) => {

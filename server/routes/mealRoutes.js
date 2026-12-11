@@ -43,7 +43,7 @@ router.post('/find', requireAuth, requireHousehold, (req, res) =>
 );
 
 router.get('/', requireAuth, requireHousehold, (req, res) => {
-  const date = String(req.query.date || new Date().toISOString().slice(0, 10));
+  const date = String(req.query.date || new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date()));
   const rawMeals = db
     .prepare(
       'SELECT * FROM meals WHERE household_id IS NULL OR household_id = ? ORDER BY is_seeded ASC, id ASC'

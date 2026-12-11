@@ -142,7 +142,7 @@ router.get('/current', requireAuth, requireHousehold, (req, res) => {
     allergyMap.get(r.user_id).push(r.allergen);
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
   const todayPrefs = db
     .prepare(
       `SELECT mp.user_id, mp.slot, m.name as meal_name

@@ -13,7 +13,7 @@ const aliases = [
 export function requestedSlots(text) {
   return slots.filter(s=>patterns[s].test(text.toLowerCase()));
 }
-export function localPlan(input, meals, previous, language) {
+export function localPlan(input, meals, previous, language, proposed={}) {
   let q = input.toLowerCase();
   for (const [pattern,word] of aliases) q=q.replace(pattern,' '+word+' ');
   const max = q.match(/(\d+)\s*(?:min|ನಿಮಿಷ|मिनट)/);
@@ -23,14 +23,16 @@ export function localPlan(input, meals, previous, language) {
   if (/vegan|dairy.free|no dairy/.test(q)) exclude.push('milk','paneer','curd','butter','ghee','cream','cheese','dairy');
   const words = (q.match(/[a-z]{3,}/g)||[]).filter(w=>!['for','and','with','the','make','change','tomorrow','all','plan','different','veg'].includes(w) && !exclude.includes(w));
   const swap = /swap|change|instead|different|another|replace|ಬದಲ|ಬೇರೆ|बदल|दूसर/.test(q);
-  const targets = requestedSlots(q);
+  const targets = requestedSlots(q.replace(/keep .*?(?:but |and )?(?=change|swap|replace|give me)/,''));
+  const specificSwap=q.match(/(?:change|swap|replace|different|another|ಬದಲಿಸಿ|बदल)[^,.]{0,24}?(breakfast|lunch|dinner)/);
+  if(specificSwap) targets.splice(0,targets.length,specificSwap[1]);
   const selected = {...previous};
   const complete = slots.every(s=>previous[s]);
   const changed = [];
   for (const slot of slots) {
     if (previous[slot] && targets.length && !targets.includes(slot)) continue;
     const choices = meals.filter(m=>m.slot===slot && (!swap || m.id!==previous[slot]?.id)
-      && (!max || m.minutes<=Number(max[1]))
+      && (!max || (targets.length===1 && !targets.includes(slot)) || m.minutes<=Number(max[1]))
       && !exclude.some(w=>[m.name,...m.ingredients,...m.allergens].join(' ').toLowerCase().includes(w)));
     const score = m => {
       const name = m.name.toLowerCase();
@@ -38,7 +40,12 @@ export function localPlan(input, meals, previous, language) {
       return hits*150 - m.missing.length*5 - (quick ? m.minutes*4 : m.minutes*0.12)
         + (/south indian/.test(q) && /idli|dosa|sambar|rasam|lemon rice|curd rice|khichdi/.test(name) ? 65 : 0);
     };
-    const pick = choices.sort((a,b)=>score(b)-score(a))[0];
+    const best = choices.sort((a,b)=>score(b)-score(a))[0];
+    const model = choices.find(m=>m.id===Number(proposed[slot]));
+    // Use the model's selection within the validated catalogue, but a spoken
+    // dish name or a request for the fastest dish takes precedence.
+    const named = best && words.some(w=>best.name.toLowerCase().includes(w));
+    const pick = named || quick ? best : (model || best);
     if (pick) {
       selected[slot] = pick;
       if(previous[slot]?.id!==pick.id) changed.push(slot);
@@ -55,5 +62,5 @@ export function localPlan(input, meals, previous, language) {
     'kn-IN': missing ? 'ಇನ್ನೊಂದು ಆಯ್ಕೆ ಹೇಳಿ.' : 'ನಾಳೆಗೆ '+list+'. ಯಾವುದಾದರೂ ಊಟ ಬದಲಿಸಬೇಕಾ?',
     'hi-IN': missing ? 'कोई और विकल्प बताइए।' : 'कल के लिए '+list+'। क्या आप कुछ बदलना चाहेंगे?'
   };
-  return {reply:replies[language],plan:Object.fromEntries(slots.map(s=>[s,selected[s]?.id??null]))};
+  return {reply:replies[language].replaceAll(' & ', ', '),plan:Object.fromEntries(slots.map(s=>[s,selected[s]?.id??null]))};
 }
