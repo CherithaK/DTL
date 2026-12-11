@@ -41,6 +41,13 @@ router.post('/turn', async (req,res)=>{
   const user = req.user.id;
   if(active.has(user)) return res.status(429).json({error:'Your previous turn is still processing.'});
   active.add(user);
+  // Send the transcript and text as soon as each is ready, before synthesis.
+  // Older clients still receive the original JSON response.
+  const streaming=req.get('Accept')==='application/x-ndjson';
+  function emit(data){
+    if(!res.headersSent)res.set({'Content-Type':'application/x-ndjson','Cache-Control':'no-store, no-transform'});
+    res.write(JSON.stringify(data)+'\n');
+  }
   try {
     let detected;
     let heard = String(text ?? '').trim();
@@ -56,14 +63,19 @@ router.post('/turn', async (req,res)=>{
     const meals = catalog(req.user.householdId);
     const previous = resolvePlan(plan, meals);
     const locale=req.body.selection || req.body.optionsFor ? language : detectLanguage(heard, detected, language);
+    if(streaming)emit({type:'heard',heard,language:locale});
     const pantry=db.prepare('SELECT name,quantity,unit FROM pantry_items WHERE household_id=? AND quantity>0 LIMIT 80').all(req.user.householdId);
     const {selected,choices,state,reply,engine}=await callAgent({
       heard,language:locale,previous,meals,history,state:req.body.state,key,pantry,selection:req.body.selection,optionsFor:req.body.optionsFor
     });
     const result = resolvePlan(selected, meals);
+    const turn={heard,language:locale,plan:result,reply,choices,state,engine};
+    if(streaming)emit({type:'reply',turn});
     const {audio}=key ? await speakText(reply,locale,key) : {audio:null};
-    return res.json({heard,language:locale,plan:result,reply,audio,choices,state,engine});
+    if(streaming){emit({type:'audio',audio});return res.end();}
+    return res.json({...turn,audio});
   } catch {
+    if(res.headersSent){emit({type:'error'});return res.end();}
     return res.status(502).json({error:'Speech recognition was unavailable. Try browser speech or type your request.'});
   } finally {active.delete(user);}
 });
@@ -102,6 +114,7 @@ router.post('/groceries', requireCookOrAdmin, (req,res)=>{
         totals.set(key,item);
       }
     }
+    if(streaming)emit({type:'heard',heard,language:locale});
     const pantry=db.prepare('SELECT * FROM pantry_items WHERE household_id=?').all(h);
     const missing=evaluateFeasibility({ingredients:[...totals.values()]},pantry).missingIngredients;
     let added=0;

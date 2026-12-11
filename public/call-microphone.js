@@ -45,10 +45,10 @@ class CallMicrophone extends AudioWorkletProcessor {
         this.port.postMessage({speech:true,interrupt:playing});
       }
     }
-    if (this.started && this.length-this.lastVoice > sampleRate*0.84) this.finish();
+    if (this.started && this.length-this.lastVoice > sampleRate*0.64) this.finish();
     else if (!this.started && this.length>sampleRate*16) {
       if (playing) this.reset('speaking');
-      else this.finish();
+      else this.reset('listen');
     } else if (this.length===this.samples.length) this.finish();
     return true;
   }

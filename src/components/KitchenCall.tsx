@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {Phone, PhoneOff, Send, Mic, ShoppingBasket, CheckCircle2, AudioLines} from 'lucide-react';
 import {useApp} from '../context/AppContext';
 import {SUPPORTED_LANGUAGES, getTranslations, normalizeLanguage} from '../i18n';
-import {apiFetch} from '../api';
+import {apiFetch,apiResponse} from '../api';
 import {openCallMicrophone, type MicMode} from '../callMicrophone';
 import {MealSlot, SlotPlanData} from '../types';
 
@@ -12,6 +12,35 @@ type Plan = Partial<Record<MealSlot,Dish|null>>;
 type Choices = Partial<Record<MealSlot,Dish[]>>;
 type Conversation = {focus:MealSlot|'all';action:string;choices:Partial<Record<MealSlot,number[]>>};
 type Turn = {heard:string; reply:string; audio:string|null; plan:Plan; engine:string;language:string;choices:Choices;state:Conversation};
+type CallEvent = {type:'heard';heard:string;language:string}|{type:'reply';turn:Turn}|{type:'audio';audio:string|null}|{type:'error'};
+async function readTurn(options:RequestInit, onEvent:(e:CallEvent)=>void){
+  const response=await apiResponse('/api/call/turn',{...options,headers:{Accept:'application/x-ndjson'}});
+  if(!response.body||!response.headers.get('content-type')?.includes('ndjson')){
+    const turn=await response.json() as Turn;
+    onEvent({type:'heard',heard:turn.heard,language:turn.language});
+    onEvent({type:'reply',turn});
+    return turn.audio;
+  }
+  const reader=response.body.getReader();
+  const decoder=new TextDecoder();
+  let pending='';
+  try{
+    while(true){
+      const {value,done}=await reader.read();
+      pending+=decoder.decode(value,{stream:!done});
+      const lines=pending.split('\n');
+      pending=lines.pop()||'';
+      for(const line of lines){
+        if(!line.trim())continue;
+        const event=JSON.parse(line) as CallEvent;
+        if(event.type==='audio')return event.audio;
+        if(event.type==='error')throw Error('Please try that again.');
+        onEvent(event);
+      }
+      if(done)return null;
+    }
+  }finally{reader.releaseLock();}
+}
 const hints={
   en:['Auto','More choices','Show me three more options for'],
   kn:['ಸ್ವಯಂ','ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು','ಇನ್ನೂ ಮೂರು ಆಯ್ಕೆಗಳನ್ನು ಹೇಳಿ'],
@@ -55,6 +84,7 @@ export function KitchenCall(){
   const playback=useRef(0);
   const hasGnani=useRef(false);
   const [phase,setPhase]=useState<'Opening microphone'|'Listening'|'Paused'|'Thinking'|'Speaking'>('Paused');
+  const [pending,setPending]=useState('');
   const [lines,setLines]=useState<string[]>([]);
   const [plan,setPlan]=useState<Plan>({});
   const [message,setMessage]=useState('');
@@ -96,7 +126,7 @@ export function KitchenCall(){
   },[]);
 
   function hangUp(){
-    disconnect();setConnected(false);setPhase('Paused');
+    disconnect();setPending('');setConnected(false);setPhase('Paused');
   }
   function addLine(line:string){
     history.current=[...history.current.slice(-11),line];setLines([...history.current]);
@@ -135,7 +165,7 @@ export function KitchenCall(){
         const control=await openCallMicrophone(c.signal,async wav=>{
           if(c.signal.aborted)return;
           stopMic.current=undefined;
-          if(wav.size<3244){disconnect();setPhase('Paused');setMessage(ui.repeat);return;}
+          if(wav.size<3244){microphone.current?.('listen');stopMic.current=()=>microphone.current?.('finish');return;}
           setPhase('Thinking');
           try{await turn(c,{clip:await encoded(wav)});}
           catch{if(!c.signal.aborted){setPhase('Paused');setMessage(ui.repeat);}}
@@ -182,26 +212,43 @@ export function KitchenCall(){
   }
   async function turn(c:AbortController,input:{text?:string;clip?:string;selection?:{slot:MealSlot;id:number};optionsFor?:MealSlot}){
     if(c.signal.aborted)return;
-    setPhase('Thinking');setMessage('');
+    setPhase('Thinking');setMessage('');setPending(input.text||'');setTyped('');
+    let answer='';
     try {
-      const r=await apiFetch<Turn>('/api/call/turn',{method:'POST',signal:c.signal,
-        body:JSON.stringify({language:spoken.current,state:conversation.current,date:date.current,history:history.current,plan:ids(draft.current),...input})});
+      const audio=await readTurn({method:'POST',signal:c.signal,
+        body:JSON.stringify({language:spoken.current,state:conversation.current,date:date.current,history:history.current,plan:ids(draft.current),...input})},
+        event=>{
+          if(c.signal.aborted)return;
+          if(event.type==='heard'){
+            spoken.current=event.language;setDetected(event.language);
+            setPending(event.heard);
+          }
+          if(event.type!=='reply')return;
+          const r=event.turn;
+          answer=r.reply;
+          setPending('');
+          setEngine(r.engine==='evon'?'Gnani Evon':ui.builtin);
+          conversation.current=r.state;
+          setChoices(r.choices||{});
+          const target=r.state.focus==='all'?'dinner':r.state.focus;
+          setFocus(target);
+          if(r.state.action!=='talk')setExpanded(['options','more'].includes(r.state.action)&&Boolean(r.choices[target]?.length));
+          if(slots.some(s=>draft.current[s]?.id!==r.plan[s]?.id)){setSaved(false);setBasket('');}
+          draft.current=r.plan;setPlan(r.plan);
+          addLine(ui.you+' · '+r.heard);addLine('Hearth · '+r.reply);
+        });
       if(c.signal.aborted)return;
-      setEngine(r.engine==='evon'?(r.audio?'Gnani Evon · Timbre':'Gnani Evon · '+ui.browser):ui.builtin);
-      spoken.current=r.language;setDetected(r.language);
-      conversation.current=r.state;
-      setChoices(r.choices||{});
-      const target=r.state.focus==='all'?'dinner':r.state.focus;
-      setFocus(target);
-      if(r.state.action!=='talk')setExpanded(['options','more'].includes(r.state.action));
-      if(slots.some(s=>draft.current[s]?.id!==r.plan[s]?.id)){setSaved(false);setBasket('');}
-      draft.current=r.plan;setPlan(r.plan);
-      addLine(ui.you+' · '+r.heard);addLine('Hearth · '+r.reply);setTyped('');
-      say(c,r.reply,r.audio);
-    }catch(e){if(!c.signal.aborted){
-      if(input.clip){disconnect();}
-      setPhase('Paused');setMessage((e as Error).message);
-    }}
+      if(!answer)throw Error(ui.repeat);
+      say(c,answer,audio);
+    }catch(e){
+      if(c.signal.aborted)return;
+      setPending('');
+      if(answer){say(c,answer);return;}
+      if(input.text)setTyped(input.text);
+      setMessage((e as Error).message);
+      if(input.clip && microphone.current){void listen(c);return;}
+      setPhase('Paused');
+    }
   }
   function takeTurn(){
     if(microphone.current && session.current){
@@ -225,7 +272,7 @@ export function KitchenCall(){
   function explore(slot:MealSlot){
     if(conversation.current)conversation.current.focus=slot;
     setFocus(slot);
-    if(choices[slot]?.length)setExpanded(true);
+    if(choices[slot]?.length && (expanded || choices[slot]!.length>1))setExpanded(true);
     else more(slot);
   }
   function choose(dish:Dish){
@@ -246,8 +293,13 @@ export function KitchenCall(){
     const c=new AbortController();session.current=c;
     spoken.current=language;setDetected(language);
     setChoices({});setExpanded(false);conversation.current=undefined;
-    history.current=[];setMessage('');setConnected(true);
-    const greeting=getTranslations(normalizeLanguage(language.split('-')[0])).call.greeting;addLine('Hearth · '+greeting);say(c,greeting);
+    history.current=[];setMessage('');setPending('');setConnected(true);setFocus('dinner');
+    const lang=normalizeLanguage(language.split('-')[0]);
+    const greeting=lang==='en' && slots.every(s=>draft.current[s])
+      ? 'Hey! Tomorrow’s menu is here. What would you like to change?'
+      : getTranslations(lang).call.greeting;
+    addLine('Hearth · '+greeting);
+    say(c,greeting);
   }
   async function save(){
     hangUp();setSaving(true);setMessage('');
@@ -276,12 +328,12 @@ export function KitchenCall(){
       <button disabled={!checked||saving||adding} onClick={start} className="bg-[#F8E7BF] text-[#263B29] flex-1 justify-center flex items-center gap-2 rounded-xl px-3 py-3 font-bold text-sm"><Phone size={17}/>{ui.call}</button>
     </div> : <>
       <div className="flex gap-2 items-center flex-wrap">
-        <span role="status" className="text-sm font-semibold flex items-center gap-1.5"><span className="w-2 h-2 bg-[#bde8a3] rounded-full animate-pulse"/>{ui[phase]}</span>
+        <span role="status" className="text-sm font-semibold flex items-center gap-1.5"><span className={phase==='Paused'?'w-2 h-2 bg-white/50 rounded-full':'w-2 h-2 bg-[#bde8a3] rounded-full animate-pulse'}/>{ui[phase]}</span>
         {phase==='Listening' && <button onClick={()=>stopMic.current?.()} className="underline text-sm p-1">{ui.done}</button>}
-        {(phase==='Paused'||phase==='Speaking') && <button onClick={()=>void listen(restart())} className="flex items-center gap-1 text-sm underline p-1"><Mic size={14}/>{phase==='Paused'?ui.resume:ui.interrupt}</button>}
+        {(phase==='Paused'||phase==='Speaking') && <button onClick={()=>void listen(takeTurn())} className="flex items-center gap-1 text-sm underline p-1"><Mic size={14}/>{phase==='Paused'?ui.resume:ui.interrupt}</button>}
         <button aria-label={ui.endCall} onClick={hangUp} className="ml-auto rounded-xl bg-[#B9473F] px-4 py-3 flex gap-2 items-center text-sm"><PhoneOff size={18}/>{ui.end}</button>
       </div>
-      {lines.length>0 && <div aria-live="polite" className="rounded-xl bg-black/15 text-sm p-3 space-y-1.5 break-words">{lines.slice(-2).map((line,i)=><p className={line.startsWith(ui.you+' · ')?'text-[#f5d99d]':''} key={i}>{line}</p>)}</div>}
+      {lines.length>0 && <div aria-live="polite" className="rounded-xl bg-black/15 text-sm p-3 space-y-1.5 break-words">{pending?<p className="text-[#f5d99d]">{ui.you} · {pending}</p>:lines.slice(-2).map((line,i)=><p className={line.startsWith(ui.you+' · ')?'text-[#f5d99d]':''} key={i}>{line}</p>)}</div>}
       <form className="flex gap-2" onSubmit={e=>{e.preventDefault();send(typed);}}>
         <input aria-label={ui.type} maxLength={600} value={typed} onChange={e=>setTyped(e.target.value)} className="min-w-0 flex-1 rounded-xl p-2.5 text-base text-black bg-white" placeholder={ui.type}/>
         <button aria-label={ui.send} disabled={!typed.trim()||phase==='Thinking'} className="rounded-xl p-3 bg-white/20 disabled:opacity-50"><Send size={18}/></button>

@@ -75,3 +75,76 @@ test('public worklet ignores low-level playback, detects interruption and ends a
   sound(100,0.2);
   assert.equal(events.length,2);
 });
+
+test('a recommendation can be accepted by reference without changing the other meals',async()=>{
+  const a=await run('suggest dinner options');
+  const b=await run('Which is quickest?',a.state);
+  assert.equal(b.state.action,'talk');
+  assert.deepEqual(a.selected,b.selected);
+  assert.equal(b.state.recommended,a.choices.dinner[0].id);
+  const c=await run("Let's go with that",b.state);
+  assert.deepEqual(c.selected,{breakfast:1,lunch:2,dinner:b.state.recommended});
+  const d=await run("I'll pick option 2",a.state);
+  assert.equal(d.selected.dinner,a.choices.dinner[1].id);
+});
+test('a rejected list stays out of rotation and exhaustion never silently recycles it',async()=>{
+  const first=await run('Dinner ideas');
+  const seen=first.state.choices.dinner.slice();
+  let state=first.state;
+  for(const request of ["I don't like any of those",'other options','more','more','more']){
+    const next=await run(request,state);
+    assert.deepEqual(next.selected,first.selected);
+    for(const m of next.choices.dinner){
+      assert.ok(!seen.includes(m.id));
+      seen.push(m.id);
+    }
+    state=next.state;
+  }
+  assert.equal(seen.length,meals.length-3);
+  assert.deepEqual(state.choices.dinner,[]);
+});
+test('an echo from the model is suppressed, and a question leaves the plan alone',async t=>{
+  const last="Let's have Palak Paneer.";
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(_,request)=>{
+    calls.push(JSON.parse(request.body).messages);
+    return Response.json({choices:[{message:{content:last}}]});
+  });
+  const reply=await run('How long does dinner take?',undefined,{key:'mock',history:['You · Dinner please','Hearth · '+last]});
+  assert.deepEqual(reply.selected,{breakfast:1,lunch:2,dinner:3});
+  assert.equal(calls.length,1);
+  assert.deepEqual(calls[0].map(m=>m.role),['system','user','assistant','user']);
+  assert.notEqual(reply.reply,last);
+  assert.match(reply.reply,/14 minutes/);
+});
+test('changing dinner keeps breakfast and lunch and allows rejecting an ingredient',async()=>{
+  const a=await run("Keep breakfast and lunch but change dinner");
+  assert.equal(a.selected.breakfast,1);
+  assert.equal(a.selected.lunch,2);
+  assert.notEqual(a.selected.dinner,3);
+  const b=await run("I don't like paneer",a.state);
+  assert.ok(b.state.avoid.includes('paneer'));
+  assert.ok(b.choices.dinner.every(m=>!m.name.includes('Paneer')));
+});
+
+test('streamed calls show what was heard, then the draft, then audio',async t=>{
+  process.env.NODE_ENV='test';
+  process.env.DB_PATH=':memory:';
+  delete process.env.GNANI_API_KEY;
+  delete process.env.VERCEL;
+  const {once}=await import('node:events');
+  const {default:app}=await import('../server/index.js');
+  const server=app.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>server.close());
+  const root='http://127.0.0.1:'+server.address().port+'/api/';
+  const {token}=await (await fetch(root+'auth/demo',{method:'POST'})).json();
+  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now()+86400000);
+  const post=async accept=>fetch(root+'call/turn',{method:'POST',headers:{Accept:accept,'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({date,language:'en-IN',text:'Dinner options'})});
+  const events=(await (await post('application/x-ndjson')).text()).trim().split('\n').map(s=>JSON.parse(s));
+  assert.deepEqual(events.map(e=>e.type),['heard','reply','audio']);
+  assert.equal(events[1].turn.choices.dinner.length,3);
+  const json=await (await post('application/json')).json();
+  assert.deepEqual(json,{...events[1].turn,audio:null});
+});

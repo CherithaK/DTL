@@ -35,7 +35,7 @@ export const en = {
     "three": "3 meals",
     "call": "Call Hearth",
     "voice": "Call language",
-    "greeting": "Hello, this is Hearth. Let's plan tomorrow's meals. What's on your mind?",
+    "greeting": "Hey, it’s Hearth. What do you feel like eating tomorrow?",
     "done": "Done",
     "resume": "Resume",
     "interrupt": "Interrupt",

@@ -50,12 +50,18 @@ Voice requires an internet connection, Gnani speech and language model access, a
 
 The call runs inside the app. A dialable telephone number would require a separate telephony integration. Under **Meals**, **Find a meal with Evon** also accepts a single spoken or typed request for one meal slot.
 
+## Rehearse a conversation
+
+Ask for dinner ideas, then ask “Which one is quickest?” and say “Let's go with that.” Check the draft before saving. Try rejecting a dish or asking for three more. Hearth remembers the latest options and exclusions within the call, and stops offering dishes when it runs out. The transcript appears before the spoken reply so you can follow along in a noisy room.
+
+The voice instructions live in [hearthVoice.js](./server/hearthVoice.js). The in-app call uses Gnani's model APIs and Hearth's household data. A separately hosted Agent Builder agent would need its own account configuration and connection to the app.
+
 ## How the call works
 
 | Component | Role |
 | --- | --- |
 | Browser microphone | Keeps the microphone open in a Gnani conversation, detects pauses and allows interruption. Ending the call releases the microphone. |
-| Gnani Prisma | Transcribes the recording in the selected language. |
+| Gnani Prisma | Identifies the language of each utterance and transcribes the recording. |
 | Hearth and Gnani Evon | Hearth filters the catalog using recorded household allergies and adds pantry availability. Evon receives candidate dishes, the current plan and recent conversation so it can revise individual meals. |
 | Gnani Timbre | Produces the spoken reply. The in-app call can use browser speech synthesis if provider audio is unavailable. |
 | SQLite | Stores the household’s data and commits all three preferences together when the caller taps Save. |
