@@ -1,5 +1,5 @@
 // Encode a mono, 16 kHz PCM WAV that the speech endpoint accepts.
-function makeWav(samples: Float32Array, inputRate: number) {
+export function makeWav(samples: Float32Array, inputRate: number) {
   const rate = 16000;
   const count = Math.floor(samples.length * rate / inputRate);
   const buffer = new ArrayBuffer(44 + 2 * count);

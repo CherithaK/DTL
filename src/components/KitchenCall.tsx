@@ -3,13 +3,22 @@ import {Phone, PhoneOff, Send, Mic, ShoppingBasket, CheckCircle2, AudioLines} fr
 import {useApp} from '../context/AppContext';
 import {SUPPORTED_LANGUAGES, getTranslations, normalizeLanguage} from '../i18n';
 import {apiFetch} from '../api';
-import {recordMeal} from '../mealRecording';
+import {openCallMicrophone, type MicMode} from '../callMicrophone';
 import {MealSlot, SlotPlanData} from '../types';
 
 const slots: MealSlot[] = ['breakfast','lunch','dinner'];
 type Dish = {id:number; name:string; minutes?:number; missing?:string[]};
 type Plan = Partial<Record<MealSlot,Dish|null>>;
-type Turn = {heard:string; reply:string; audio:string|null; plan:Plan; engine:string};
+type Choices = Partial<Record<MealSlot,Dish[]>>;
+type Conversation = {focus:MealSlot|'all';action:string;choices:Partial<Record<MealSlot,number[]>>};
+type Turn = {heard:string; reply:string; audio:string|null; plan:Plan; engine:string;language:string;choices:Choices;state:Conversation};
+const hints={
+  en:['Auto','More choices','Show me three more options for'],
+  kn:['ಸ್ವಯಂ','ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು','ಇನ್ನೂ ಮೂರು ಆಯ್ಕೆಗಳನ್ನು ಹೇಳಿ'],
+  hi:['अपने आप','और विकल्प','तीन और विकल्प बताइए'],
+  te:['ఆటో','మరిన్ని ఎంపికలు','ఇంకా మూడు ఎంపికలు చెప్పండి'],
+  ta:['தானாக','மேலும் விருப்பங்கள்','வேறு மூன்று விருப்பங்கள் சொல்லுங்கள்']
+};
 function tomorrow() {
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now()+86400000);
 }
@@ -33,7 +42,17 @@ export function KitchenCall(){
   const [adding,setAdding]=useState(false);
   const useBrowser=useRef(true);
   const [language,setLanguage]=useState(appLanguage+'-IN');
-  const prompts=getTranslations(normalizeLanguage(language.split('-')[0])).call;
+  const spoken=useRef(language);
+  const [detected,setDetected]=useState(language);
+  const code=normalizeLanguage(detected.split('-')[0]);
+  const prompts=getTranslations(code).call;
+  const [choices,setChoices]=useState<Choices>({});
+  const [focus,setFocus]=useState<MealSlot>('dinner');
+  const [expanded,setExpanded]=useState(false);
+  const conversation=useRef<Conversation|undefined>(undefined);
+  const microphone=useRef<((mode:MicMode)=>void)|null>(null);
+  const playback=useRef(0);
+  const hasGnani=useRef(false);
   const [phase,setPhase]=useState<'Opening microphone'|'Listening'|'Paused'|'Thinking'|'Speaking'>('Paused');
   const [lines,setLines]=useState<string[]>([]);
   const [plan,setPlan]=useState<Plan>({});
@@ -50,6 +69,7 @@ export function KitchenCall(){
   const touched=useRef(false);
   const stopMic=useRef<(()=>void)|undefined>(undefined);
   function disconnect(){
+    ++playback.current;microphone.current=null;
     session.current?.abort();session.current=null;
     player.current?.pause();player.current=null;
     window.speechSynthesis?.cancel();
@@ -59,7 +79,7 @@ export function KitchenCall(){
     let mounted=true;
     apiFetch<{gnaniConfigured:boolean}>('/api/health').then(status=>{
       if(!mounted)return;
-      useBrowser.current=!status.gnaniConfigured;
+      hasGnani.current=status.gnaniConfigured;useBrowser.current=!status.gnaniConfigured;
       setEngine(status.gnaniConfigured?'Gnani':ui.browser+' · '+ui.builtin);
     }).catch(()=>setEngine(ui.browser+' · '+ui.builtin));
     apiFetch<{slots:Record<MealSlot,SlotPlanData>}>('/api/plans/today?date='+date.current).then(({slots:day})=>{
@@ -78,7 +98,7 @@ export function KitchenCall(){
     disconnect();setConnected(false);setPhase('Paused');
   }
   function addLine(line:string){
-    history.current=[...history.current.slice(-7),line];setLines([...history.current]);
+    history.current=[...history.current.slice(-11),line];setLines([...history.current]);
   }
   async function listen(c:AbortController){
     if(c.signal.aborted)return;
@@ -89,7 +109,7 @@ export function KitchenCall(){
         const Rec=speech.SpeechRecognition||speech.webkitSpeechRecognition;
         if(!Rec){setPhase('Paused');setMessage(ui.repeat);return;}
         const rec=new Rec();
-        rec.lang=language;
+        rec.lang=spoken.current;
         rec.continuous=false;
         rec.interimResults=false;
         let done=false;
@@ -110,15 +130,27 @@ export function KitchenCall(){
         };
         rec.start();setPhase('Listening');return;
       }
-      stopMic.current=await recordMeal(c.signal,async wav=>{
+      if(!microphone.current){
+        const control=await openCallMicrophone(c.signal,async wav=>{
+          if(c.signal.aborted)return;
+          stopMic.current=undefined;
+          if(wav.size<3244){disconnect();setPhase('Paused');setMessage(ui.repeat);return;}
+          setPhase('Thinking');
+          try{await turn(c,{clip:await encoded(wav)});}
+          catch{if(!c.signal.aborted){setPhase('Paused');setMessage(ui.repeat);}}
+        },()=>{
+          ++playback.current;
+          player.current?.pause();
+          window.speechSynthesis?.cancel();
+          setPhase('Listening');
+          stopMic.current=()=>microphone.current?.('finish');
+        });
         if(c.signal.aborted)return;
-        stopMic.current=undefined;
-        if(wav.size<3244){setPhase('Paused');setMessage(ui.repeat);return;}
-        setPhase('Thinking');
-        try{await turn(c,{clip:await encoded(wav)});}
-        catch{if(!c.signal.aborted){setPhase('Paused');setMessage(ui.repeat);}}
-      },true);
-      if(!c.signal.aborted)setPhase('Listening');
+        microphone.current=control;
+      }
+      microphone.current('listen');
+      stopMic.current=()=>microphone.current?.('finish');
+      setPhase('Listening');
     }catch{
       if(!c.signal.aborted){setPhase('Paused');setMessage(ui.mic);}
     }
@@ -126,14 +158,20 @@ export function KitchenCall(){
   function say(c:AbortController,text:string,audio?:string|null){
     if(c.signal.aborted)return;
     setPhase('Speaking');
-    let finished=false;
-    const next=()=>{if(finished||c.signal.aborted)return;finished=true;void listen(c);};
-    const timer=window.setTimeout(next,Math.max(10000,text.length*115));
+    const generation=++playback.current;
+    microphone.current?.('speaking');
+    const valid=()=>!c.signal.aborted&&generation===playback.current;
+    const next=()=>{
+      if(!valid())return;
+      ++playback.current;clearTimeout(timer);
+      void listen(c);
+    };
+    const timer=window.setTimeout(next,Math.max(12000,text.length*125));
     c.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
     const fallback=()=>{
-      if(c.signal.aborted)return;
+      if(!valid())return;
       if(!window.speechSynthesis){next();return;}
-      const voice=new SpeechSynthesisUtterance(text);voice.lang=language;
+      const voice=new SpeechSynthesisUtterance(text);voice.lang=spoken.current;
       voice.onend=next;voice.onerror=next;window.speechSynthesis.speak(voice);
     };
     if(audio){
@@ -141,19 +179,25 @@ export function KitchenCall(){
       a.onended=next;a.play().catch(fallback);
     }else fallback();
   }
-  async function turn(c:AbortController,input:{text?:string;clip?:string}){
+  async function turn(c:AbortController,input:{text?:string;clip?:string;selection?:{slot:MealSlot;id:number};optionsFor?:MealSlot}){
     if(c.signal.aborted)return;
     setPhase('Thinking');setMessage('');
     try {
       const r=await apiFetch<Turn>('/api/call/turn',{method:'POST',signal:c.signal,
-        body:JSON.stringify({language,date:date.current,history:history.current,plan:ids(draft.current),...input})});
+        body:JSON.stringify({language:spoken.current,state:conversation.current,date:date.current,history:history.current,plan:ids(draft.current),...input})});
       if(c.signal.aborted)return;
       setEngine(r.engine==='evon'?(r.audio?'Gnani Evon · Timbre':'Gnani Evon · '+ui.browser):ui.builtin);
-      setSaved(false);setBasket('');draft.current=r.plan;setPlan(r.plan);
+      spoken.current=r.language;setDetected(r.language);
+      conversation.current=r.state;
+      setChoices(r.choices||{});
+      const target=r.state.focus==='all'?'dinner':r.state.focus;
+      setFocus(target);setExpanded(['options','more'].includes(r.state.action)||(!draft.current[target]&&r.state.action==='change'));
+      if(slots.some(s=>draft.current[s]?.id!==r.plan[s]?.id)){setSaved(false);setBasket('');}
+      draft.current=r.plan;setPlan(r.plan);
       addLine(ui.you+' · '+r.heard);addLine('Hearth · '+r.reply);setTyped('');
       say(c,r.reply,r.audio);
     }catch(e){if(!c.signal.aborted){
-      if(input.clip){useBrowser.current=true;setEngine(ui.browser);}
+      if(input.clip){disconnect();}
       setPhase('Paused');setMessage((e as Error).message);
     }}
   }
@@ -166,6 +210,12 @@ export function KitchenCall(){
     if(!text.trim()||phase==='Thinking')return;
     void turn(restart(),{text:text.trim()});
   }
+  function choose(dish:Dish){
+    void turn(restart(),{text:dish.name,selection:{slot:focus,id:dish.id}});
+  }
+  function more(slot:MealSlot){
+    void turn(restart(),{text:hints[code][2]+' · '+getTranslations(code).slots[slot],optionsFor:slot});
+  }
   async function groceries(){
     setAdding(true);
     try {
@@ -176,8 +226,10 @@ export function KitchenCall(){
   function start(){
     disconnect();touched.current=true;date.current=tomorrow();
     const c=new AbortController();session.current=c;
+    spoken.current=language;setDetected(language);
+    setChoices({});setExpanded(false);conversation.current=undefined;
     history.current=[];setMessage('');setConnected(true);
-    const greeting=prompts.greeting;addLine('Hearth · '+greeting);say(c,greeting);
+    const greeting=getTranslations(normalizeLanguage(language.split('-')[0])).call.greeting;addLine('Hearth · '+greeting);say(c,greeting);
   }
   async function save(){
     hangUp();setSaving(true);setMessage('');
@@ -194,13 +246,13 @@ export function KitchenCall(){
     <div className="flex items-center gap-3">
       <div className={'voice-mark '+(connected?'active':'')}><AudioLines size={26}/></div>
       <div className="flex-1">
-        <p className="text-[11px] tracking-wide text-[#f6d699] font-semibold">{engine}</p>
+        <p className="text-[11px] tracking-wide text-[#f6d699] font-semibold">{engine}{connected && <span> · {hasGnani.current?hints[appLanguage][0]+' · ':''}{SUPPORTED_LANGUAGES.find(l=>l.code===code)?.nativeLabel}</span>}</p>
         <h2 className="font-bold text-xl tracking-tight">{ui.title}</h2>
         <p className="text-xs text-[#D9E8DA]">{new Date(date.current+'T12:00:00').toLocaleDateString(appLanguage+'-IN',{weekday:'long',month:'long',day:'numeric'})} · {ui.three}</p>
       </div>
     </div>
     {!connected ? <div className="flex items-center gap-2 flex-wrap">
-      <select aria-label={ui.voice} value={language} onChange={e=>setLanguage(e.target.value)} className="bg-white/10 text-white border border-white/30 rounded-xl p-3 text-sm">
+      <select aria-label={ui.voice} value={language} onChange={e=>{setLanguage(e.target.value);setDetected(e.target.value);}} className="bg-white/10 text-white border border-white/30 rounded-xl p-3 text-sm">
           {SUPPORTED_LANGUAGES.map(l=><option key={l.code} className="text-black" value={l.code+'-IN'}>{l.nativeLabel}</option>)}
       </select>
       <button disabled={saving||adding} onClick={start} className="bg-[#F8E7BF] text-[#263B29] flex-1 justify-center flex items-center gap-2 rounded-xl px-3 py-3 font-bold text-sm"><Phone size={17}/>{ui.call}</button>
@@ -217,9 +269,20 @@ export function KitchenCall(){
         <button aria-label={ui.send} disabled={!typed.trim()||phase==='Thinking'} className="rounded-xl p-3 bg-white/20 disabled:opacity-50"><Send size={18}/></button>
       </form>
       <div className="flex flex-wrap gap-2">
-        {(full?[prompts.dinner,prompts.lunch]:[prompts.veg,prompts.dosa]).map(prompt=>
+        {!expanded && (full?[prompts.dinner,prompts.lunch]:[prompts.veg,prompts.dosa]).map(prompt=>
           <button key={prompt} disabled={phase==='Thinking'} className="text-xs border border-white/40 rounded-full py-2 px-3 disabled:opacity-50" onClick={()=>send(prompt)}>{prompt}</button>)}
+        {!expanded && <button className="text-xs rounded-full py-2 px-3 bg-white/15" disabled={phase==='Thinking'} onClick={()=>{if(choices[focus]?.length)setExpanded(true);else more(focus);}}>{hints[appLanguage][1]}</button>}
       </div>
+      {expanded && <div className="rounded-2xl bg-black/15 p-2 space-y-2">
+        <div className="grid grid-cols-3 gap-1">{slots.map(s=><button key={s} disabled={phase==='Thinking'} aria-pressed={focus===s} className={'text-xs py-2 rounded-lg [overflow-wrap:anywhere] '+(focus===s?'bg-[#F8E7BF] text-[#203e32] font-semibold':'bg-white/10')} onClick={()=>{setFocus(s);if(!choices[s]?.length)more(s);}}>{t.slots[s]}</button>)}</div>
+        {choices[focus]?.map((dish,i)=><button key={dish.id} disabled={phase==='Thinking'} onClick={()=>choose(dish)} className="w-full flex text-left items-center rounded-xl gap-2 px-3 py-2 bg-white/10 text-sm">
+          <span className="font-bold text-[#f5d99d]">{i+1}</span>
+          <span className="flex-1">{dish.name}</span>
+          <span className="text-xs">{dish.minutes} {t.common.mins}</span>
+          {plan[focus]?.id===dish.id&&<CheckCircle2 size={15}/>}
+        </button>)}
+        <button className="w-full py-2 text-sm text-[#f5d99d]" disabled={phase==='Thinking'} onClick={()=>more(focus)}>{hints[appLanguage][1]} →</button>
+      </div>}
     </>}
     {message && <p role="alert" className="text-sm text-[#ffe1ae]">{message}</p>}
     {hasPlan && <div className="rounded-2xl bg-[#fffcf6] text-[#263B29] py-1 px-3 divide-y divide-[#ebe6d9]">{slots.map(s=>

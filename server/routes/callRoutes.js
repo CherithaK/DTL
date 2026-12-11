@@ -55,10 +55,10 @@ router.post('/turn', async (req,res)=>{
     if(!heard || heard.length>600) return res.status(422).json({error:'I missed that. Please repeat your request.'});
     const meals = catalog(req.user.householdId);
     const previous = resolvePlan(plan, meals);
-    const locale=detectLanguage(heard, detected, language);
+    const locale=req.body.selection || req.body.optionsFor ? language : detectLanguage(heard, detected, language);
     const pantry=db.prepare('SELECT name,quantity,unit FROM pantry_items WHERE household_id=? AND quantity>0 LIMIT 80').all(req.user.householdId);
     const {selected,choices,state,reply,engine}=await callAgent({
-      heard,language:locale,previous,meals,history,state:req.body.state,key,pantry,selection:req.body.selection
+      heard,language:locale,previous,meals,history,state:req.body.state,key,pantry,selection:req.body.selection,optionsFor:req.body.optionsFor
     });
     const result = resolvePlan(selected, meals);
     const {audio}=key ? await speakText(reply,locale,key) : {audio:null};
