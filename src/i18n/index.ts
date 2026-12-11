@@ -1,18 +1,23 @@
-import { Language } from '../types';
-import { en, TranslationDict } from './en';
+import type { Language } from '../types';
+import { en, type TranslationDict } from './en';
 import { hi } from './hi';
-import { es } from './es';
+import { kn } from './kn';
+import { te } from './te';
+import { ta } from './ta';
 
 export type { TranslationDict };
+const dictionaries: Record<Language, TranslationDict> = { en, hi, kn, te, ta };
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', nativeLabel: 'English' },
+  { code: 'hi', nativeLabel: 'हिन्दी' },
+  { code: 'kn', nativeLabel: 'ಕನ್ನಡ' },
+  { code: 'te', nativeLabel: 'తెలుగు' },
+  { code: 'ta', nativeLabel: 'தமிழ்' },
+] as const;
 
-const dictionaries: Record<Language, TranslationDict> = { en, hi, es };
-
-export const SUPPORTED_LANGUAGES: { code: Language; label: string; nativeLabel: string }[] = [
-  { code: 'en', label: 'English', nativeLabel: 'English' },
-  { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी' },
-  { code: 'es', label: 'Spanish', nativeLabel: 'Español' },
-];
-
+export function normalizeLanguage(value: unknown): Language {
+  return SUPPORTED_LANGUAGES.find(item => item.code === value)?.code ?? 'en';
+}
 export function getTranslations(lang: Language): TranslationDict {
   return dictionaries[lang] || en;
 }

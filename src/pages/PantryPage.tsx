@@ -196,27 +196,27 @@ export const PantryPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setTab('pantry')}
-          className={`min-h-[42px] rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 ${
+          className={`min-h-[42px] min-w-0 [overflow-wrap:anywhere] py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 ${
             tab === 'pantry' ? 'bg-white text-[#2C2A29] shadow-xs' : 'text-[#6B6560]'
           }`}
         >
           <Package className="w-4 h-4" />
-          <span>Pantry ({pantryItems.length})</span>
+          <span>{t.nav.pantry} ({pantryItems.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('feasibility')}
-          className={`min-h-[42px] rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 ${
+          className={`min-h-[42px] min-w-0 [overflow-wrap:anywhere] py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 ${
             tab === 'feasibility' ? 'bg-white text-[#2C2A29] shadow-xs' : 'text-[#6B6560]'
           }`}
         >
           <Sparkles className="w-4 h-4" />
-          <span>Feasibility</span>
+          <span>{t.call.feasibility}</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('shopping')}
-          className={`min-h-[42px] rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 ${
+          className={`min-h-[42px] min-w-0 [overflow-wrap:anywhere] py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 ${
             tab === 'shopping' ? 'bg-white text-[#2C2A29] shadow-xs' : 'text-[#6B6560]'
           }`}
         >

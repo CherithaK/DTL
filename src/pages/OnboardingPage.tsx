@@ -3,7 +3,7 @@ import { Globe, Home as HomeIcon, KeyRound, ShieldAlert } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useApp } from '../context/AppContext';
 import { SUPPORTED_LANGUAGES } from '../i18n';
-import { Language, User } from '../types';
+import { User } from '../types';
 import { AllergySelector } from '../components/AllergySelector';
 
 export const OnboardingPage: React.FC = () => {
@@ -26,7 +26,7 @@ export const OnboardingPage: React.FC = () => {
   async function enterDemo() {
     setSubmitting(true);
     try {
-      const result = await apiFetch<{token:string; user:User}>('/api/auth/demo',{method:'POST'});
+      const result = await apiFetch<{token:string; user:User}>('/api/auth/demo',{method:'POST',body:JSON.stringify({language})});
       await setAuthSession(result.token, result.user);
     } catch (error) {
       notify((error as Error).message, 'error');
@@ -101,9 +101,9 @@ export const OnboardingPage: React.FC = () => {
         {!user && <div className="space-y-2 text-center">
           <button type="button" onClick={enterDemo} disabled={submitting}
             className="w-full rounded-2xl py-4 px-5 bg-[#264535] text-white font-bold shadow-sm disabled:opacity-60">
-            {submitting ? 'Opening kitchen…' : 'Try the voice demo →'}
+            {submitting ? t.common.loading : t.call.demo+' →'}
           </button>
-          <p className="text-sm text-[#62594e]">Plan tomorrow’s meals with a sample family and pantry.</p>
+          <p className="text-sm text-[#62594e]">{t.call.demoHint}</p>
         </div>}
 
         {/* Language Selector */}
@@ -112,13 +112,15 @@ export const OnboardingPage: React.FC = () => {
             <Globe className="w-4 h-4 text-[#C86D51]" />
             {t.onboarding.chooseLanguage}
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-6 gap-2 sm:grid-cols-5">
             {SUPPORTED_LANGUAGES.map((lang) => (
               <button
                 key={lang.code}
                 type="button"
-                onClick={() => setLanguage(lang.code as Language)}
-                className={`min-h-[40px] rounded-xl text-xs font-semibold border transition-colors ${
+                disabled={submitting}
+                lang={lang.code} aria-pressed={language === lang.code}
+                onClick={() => setLanguage(lang.code)}
+                className={`col-span-2 first:col-span-3 nth-2:col-span-3 sm:col-span-1 sm:first:col-span-1 sm:nth-2:col-span-1 min-h-[40px] rounded-xl text-xs font-semibold border transition-colors ${
                   language === lang.code
                     ? 'bg-[#C86D51] text-white border-[#C86D51]'
                     : 'bg-[#FAF7F2] text-[#2C2A29] border-[#E5DDD0] hover:bg-[#F3EDE2]'
@@ -168,7 +170,7 @@ export const OnboardingPage: React.FC = () => {
                   minLength={3}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. ananya"
+                  placeholder="ananya"
                   className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:border-[#C86D51]"
                 />
               </div>
@@ -182,7 +184,7 @@ export const OnboardingPage: React.FC = () => {
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="e.g. Ananya"
+                    placeholder="Ananya"
                     className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:border-[#C86D51]"
                   />
                 </div>
@@ -264,7 +266,7 @@ export const OnboardingPage: React.FC = () => {
                     minLength={2}
                     value={householdName}
                     onChange={(e) => setHouseholdName(e.target.value)}
-                    placeholder="e.g. Sharma Family"
+                    placeholder={t.onboarding.householdName}
                     className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:border-[#C86D51]"
                   />
                 </div>
@@ -290,7 +292,7 @@ export const OnboardingPage: React.FC = () => {
                     required
                     value={joiningCode}
                     onChange={(e) => setJoiningCode(e.target.value.toUpperCase())}
-                    placeholder="e.g. HRTH42"
+                    placeholder="HRTH42"
                     className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm font-mono uppercase tracking-wider focus:outline-none focus:border-[#C86D51]"
                   />
                 </div>

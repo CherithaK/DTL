@@ -1,4 +1,4 @@
-const locales = ['kn-IN', 'hi-IN', 'en-IN'];
+import {locales} from './languages.js';
 
 export function voiceLanguage(value) {
   return locales.includes(value) ? value : null;
@@ -19,6 +19,8 @@ export async function hearMeal(wav, language, key) {
 
 export async function speakMeal(meal, language, key) {
   const choices = {
+    'te-IN': meal ? meal.name+' చేయవచ్చు. దాదాపు '+meal.minutes+' నిమిషాలు పడుతుంది.' : 'మీ అభ్యర్థనకు సరిపోయే వంట దొరకలేదు.',
+    'ta-IN': meal ? meal.name+' செய்யலாம். சுமார் '+meal.minutes+' நிமிடங்கள் ஆகும்.' : 'உங்கள் விருப்பத்திற்கு ஏற்ற உணவு கிடைக்கவில்லை.',
     'kn-IN': meal ? `${meal.name} ಮಾಡಬಹುದು. ತಯಾರಿಗೆ ಸುಮಾರು ${meal.minutes} ನಿಮಿಷ ಬೇಕು.` : 'ನಿಮ್ಮ ಕೋರಿಕೆಗೆ ಹೊಂದುವ ಅಡುಗೆ ಸಿಗಲಿಲ್ಲ.',
     'hi-IN': meal ? `आप ${meal.name} बना सकते हैं। इसे बनाने में करीब ${meal.minutes} मिनट लगेंगे।` : 'आपके अनुरोध से मिलता हुआ व्यंजन नहीं मिला।',
     'en-IN': meal ? `Try ${meal.name}. It takes about ${meal.minutes} minutes to prepare.` : 'I could not find a dish that fits your request.'

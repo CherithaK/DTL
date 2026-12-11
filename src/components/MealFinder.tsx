@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
+import {useApp} from '../context/AppContext';
+import {SUPPORTED_LANGUAGES} from '../i18n';
 import { apiFetch } from '../api';
 import { recordMeal } from '../mealRecording';
 import { Meal, MealSlot } from '../types';
@@ -8,8 +10,10 @@ type Phase = 'idle' | 'permission' | 'recording' | 'searching';
 type Answer = {mealId: number | null; transcript?: string; reply?: string; audio?: string | null};
 
 export function MealFinder({slot, meals, onInspect}: {slot: MealSlot; meals: Meal[]; onInspect: (meal: Meal) => void}) {
+  const {language:appLanguage,t}=useApp();
+  const ui=t.call;
   const [question, setQuestion] = useState('');
-  const [language, setLanguage] = useState('kn-IN');
+  const [language, setLanguage] = useState(appLanguage+'-IN');
   const [phase, setPhase] = useState<Phase>('idle');
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<Meal>();
@@ -76,37 +80,37 @@ export function MealFinder({slot, meals, onInspect}: {slot: MealSlot; meals: Mea
   const busy = phase !== 'idle';
   const buttonStyle = 'rounded-xl bg-[#395D44] text-white px-4 py-3 text-sm font-semibold disabled:opacity-60';
   return <details className="rounded-2xl bg-[#E9F0EA] border border-[#C6D9C9] p-4" onToggle={e => {if (!e.currentTarget.open) cancel();}}>
-    <summary className="cursor-pointer text-sm font-bold text-[#34523D]">Find a meal with Evon</summary>
+    <summary className="cursor-pointer text-sm font-bold text-[#34523D]">{ui.finder}</summary>
     <div className="mt-3 space-y-3">
-      <label className="block text-sm">Voice language
+      <label className="block text-sm">{ui.voice}
         <select value={language} disabled={busy} onChange={e => setLanguage(e.target.value)}
           className="block mt-1 p-2 rounded-xl border bg-white w-full">
-          <option value="kn-IN">ಕನ್ನಡ · Kannada</option><option value="hi-IN">हिन्दी · Hindi</option><option value="en-IN">English</option>
+          {SUPPORTED_LANGUAGES.map(l=><option key={l.code} value={l.code+'-IN'}>{l.nativeLabel}</option>)}
         </select>
       </label>
       <div className="flex gap-2 flex-wrap">
         <button type="button" onClick={listen} disabled={busy && phase !== 'recording'}
           className={buttonStyle + ' inline-flex items-center gap-2'}>
           {phase === 'recording' ? <Square size={16}/> : <Mic size={16}/>}
-          {phase === 'recording' ? 'Finish and send' : 'Speak to Hearth'}
+          {phase === 'recording' ? ui.finish : ui.speak}
         </button>
-        {busy && <button type="button" className="text-sm underline" onClick={cancel}>Cancel</button>}
+        {busy && <button type="button" className="text-sm underline" onClick={cancel}>{t.common.cancel}</button>}
       </div>
-      <p aria-live="polite" className="text-xs">{phase === 'recording' ? 'Listening… The recording ends after 25 seconds.' :
-        phase === 'permission' ? 'Waiting for the microphone…' : phase === 'searching' ? 'Finding your dish…' : 'Gnani processes your recording and reads the meal suggestion aloud.'}</p>
+      <p aria-live="polite" className="text-xs">{phase === 'recording' ? ui.Listening+'…' :
+        phase === 'permission' ? ui['Opening microphone'] : phase === 'searching' ? ui.finding : ui.notice}</p>
       <form className="space-y-2" onSubmit={e => {
         e.preventDefault(); if (busy || !question.trim()) return;
         const controller = new AbortController(); turn.current = controller; void search(controller);
       }}>
-        <label className="block text-sm">Your request for {slot}
+        <label className="block text-sm">{t.slots[slot]}
           <input value={question} maxLength={300} required disabled={busy} onChange={e => {setQuestion(e.target.value); setResult(undefined); setAudio(''); setMessage('');}}
-            placeholder="e.g. 20 ನಿಮಿಷದಲ್ಲಿ ಏನು ಮಾಡಬಹುದು?" className="block mt-2 bg-white w-full rounded-xl border border-[#C6D9C9] p-3 text-base"/>
+            placeholder={ui.example} className="block mt-2 bg-white w-full rounded-xl border border-[#C6D9C9] p-3 text-base"/>
         </label>
-        <button disabled={busy || !question.trim()} className={buttonStyle}>Find a dish</button>
+        <button disabled={busy || !question.trim()} className={buttonStyle}>{ui.find}</button>
       </form>
       <p aria-live="polite" className="text-sm">{message}</p>
       {audio && <audio key={audio} aria-label="Spoken meal recommendation" controls autoPlay src={audio} className="w-full"/>}
-      {result && <button type="button" onClick={() => onInspect(result)} className="text-sm underline font-semibold">View {result.name} and ingredients</button>}
+      {result && <button type="button" onClick={() => onInspect(result)} className="text-sm underline font-semibold">{result.name} · {ui.ingredients}</button>}
     </div>
   </details>;
 }

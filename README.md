@@ -24,6 +24,12 @@ Open [Hearth](http://localhost:3001/) for the app or [the phone preview](http://
 
 On Windows, double-click [Start-Hearth.cmd](./Start-Hearth.cmd) to launch the phone preview on port 4180. The launcher installs missing dependencies and builds the frontend on first use. After updating the source, run `npm run build` and restart the launcher to load the changes.
 
+## App and call languages
+
+Choose English, हिन्दी, ಕನ್ನಡ, తెలుగు or தமிழ் on the welcome screen or under **Settings**. The demo starts in your selected language. The interface preference is saved with the account and becomes the default for both the kitchen call and the meal finder. You can change the spoken language for a call without changing the app language. Older unsupported preferences fall back to English. Dish and ingredient names keep their catalogue spelling.
+
+Run `node --test tests/languages.test.js` to exercise all five language settings and meal revisions without using provider credits.
+
 ## Configure voice
 
 Create a file named `.env` in the repository root and add this line with your Gnani project key. Restart the server after saving it.
@@ -36,7 +42,7 @@ Voice requires an internet connection, Gnani speech and language model access, a
 
 ## Demonstrate tomorrow’s meal plan
 
-1. From **Home**, select English, Kannada or Hindi and tap **Call Hearth**. Allow the microphone and wait for the greeting.
+1. From **Home**, select English, Hindi, Kannada, Telugu or Tamil and tap **Call Hearth**. Allow the microphone and wait for the greeting.
 2. Say “Plan three vegetarian meals for tomorrow with masala dosa for breakfast.” Pause after speaking. Hearth displays its choices and listens for your next turn.
 3. Say “Change only dinner to tomato basil pasta.” Check the revised plan on screen.
 4. Tap **Save preferences for tomorrow** and refresh. The three choices are stored as the signed-in member’s preferences for the next day in the Asia/Kolkata time zone. The cook can finalise meals separately.

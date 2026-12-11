@@ -32,7 +32,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onSelect }) => 
           </div>
           <div>
             <p className="font-bold text-lg text-[#2C2A29] leading-tight">{t.appName}</p>
-            <p className="text-xs text-[#6B6560]">Household Kitchen</p>
+            <p className="text-xs text-[#6B6560]">{t.call.kitchen}</p>
           </div>
         </div>
       </div>
@@ -47,14 +47,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onSelect }) => 
                 type="button"
                 onClick={() => onSelect(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-3 py-2.5 px-2 md:px-3.5 md:py-3 md:rounded-xl min-h-[56px] md:min-h-[48px] text-xs md:text-sm font-medium transition-colors ${
+                className={`w-full flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-3 py-2.5 px-0.5 md:px-3.5 md:py-3 md:rounded-xl min-h-[56px] md:min-h-[48px] text-xs md:text-sm font-medium transition-colors ${
                   isActive
                     ? 'text-[#C86D51] bg-[#C86D51]/10 md:bg-[#C86D51]/12 font-semibold'
                     : 'text-[#6B6560] hover:text-[#2C2A29] hover:bg-[#F3EDE2]/60'
                 }`}
               >
                 <Icon className="w-5 h-5 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="max-w-full text-[11px] leading-5 md:text-sm [overflow-wrap:anywhere]">{item.label}</span>
               </button>
             </li>
           );

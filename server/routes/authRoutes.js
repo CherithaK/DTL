@@ -1,3 +1,4 @@
+import {appLanguage,languages} from '../languages.js';
 import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { db } from '../db.js';
@@ -21,6 +22,7 @@ router.post('/demo', (req, res) => {
       .run('The Rao family', key.slice(0,8).toUpperCase()).lastInsertRowid;
     const member = db.prepare("INSERT INTO users(username,display_name,password_hash,household_id,role,is_cook) VALUES(?,?,'!',?,?,?)");
     const id = member.run('host_'+key, 'Ananya', h, 'admin', 1).lastInsertRowid;
+    db.prepare('UPDATE users SET language=? WHERE id=?').run(appLanguage(req.body?.language),id);
     member.run('guest_'+key, 'Arjun', h, 'member', 0);
     member.run('family_'+key, 'Lakshmi', h, 'member', 0);
     db.prepare('UPDATE households SET created_by=? WHERE id=?').run(id,h);
@@ -43,7 +45,7 @@ router.post('/register', (req, res) => {
   const cleanUsername = String(username || '').trim().toLowerCase();
   const cleanDisplay = String(displayName || username || '').trim();
   const cleanPass = String(password || '');
-  const lang = ['en', 'hi', 'es'].includes(language) ? language : 'en';
+  const lang = appLanguage(language);
 
   if (cleanUsername.length < 3) {
     return res.status(400).json({ error: 'Username must be at least 3 characters' });
@@ -123,7 +125,7 @@ router.get('/me', requireAuth, (req, res) => {
 
 router.patch('/language', requireAuth, (req, res) => {
   const { language } = req.body || {};
-  if (!['en', 'hi', 'es'].includes(language)) {
+  if (!languages.includes(language)) {
     return res.status(400).json({ error: 'Unsupported language' });
   }
   db.prepare('UPDATE users SET language = ? WHERE id = ?').run(language, req.user.id);

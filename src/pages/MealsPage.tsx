@@ -215,7 +215,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
             key={slot}
             type="button"
             onClick={() => onChangeSlot(slot)}
-            className={`flex-1 min-h-[42px] rounded-full text-xs sm:text-sm font-semibold border transition-colors ${
+            className={`flex-1 min-w-0 [overflow-wrap:anywhere] min-h-[42px] rounded-2xl text-xs sm:text-sm font-semibold border transition-colors ${
               activeSlot === slot
                 ? 'bg-[#C86D51] text-white border-[#C86D51] shadow-xs'
                 : 'bg-white text-[#6B6560] border-[#E5DDD0] hover:text-[#2C2A29]'
@@ -236,19 +236,19 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${t.slots[activeSlot].toLowerCase()} dishes...`}
+            placeholder={t.slots[activeSlot]+' · '+t.call.find}
             className="w-full min-h-[42px] pl-10 pr-3.5 rounded-xl border border-[#E5DDD0] bg-white text-sm focus:outline-none focus:border-[#C86D51]"
           />
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6B6560] px-1">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#5E7E63]" /> 0 missing
+            <span className="w-2.5 h-2.5 rounded-full bg-[#5E7E63]" /> 0 {t.meals.missing}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#C78A3B]" /> 1–2 missing
+            <span className="w-2.5 h-2.5 rounded-full bg-[#C78A3B]" /> 1–2 {t.meals.missing}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#B84A39]" /> 3+ missing
+            <span className="w-2.5 h-2.5 rounded-full bg-[#B84A39]" /> 3+ {t.meals.missing}
           </span>
         </div>
       </div>
@@ -258,7 +258,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
         <div className="bg-[#C86D51]/10 border border-[#C86D51]/30 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-[#A85339]">
           <Lock className="w-4 h-4 shrink-0" />
           <span>
-            <strong>{currentPlan.finalisedMeal.name}</strong> is finalised for{' '}
+            <strong>{currentPlan.finalisedMeal.name}</strong> · {t.home.finalisedMeal} · 
             {t.slots[activeSlot]}.
           </span>
         </div>
@@ -411,7 +411,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
                 <div className="bg-[#FCECE9] border border-[#E8BEB6] rounded-xl p-3 text-xs text-[#B84A39] flex items-start gap-2">
                   <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">Allergy Warning</p>
+                    <p className="font-bold">{t.meals.allergyWarning}</p>
                     <p>
                       Unsafe for:{' '}
                       {finalisingMeal.allergySafety.unsafeFor
@@ -580,13 +580,13 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
                 onChange={(e) => setCustomAllergensUnknown(e.target.checked)}
                 className="accent-[#C86D51]"
               />
-              <span>Allergen information is uncertain / incomplete</span>
+              <span>{t.meals.unknownAllergens}</span>
             </label>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-[#6B6560]">Recipe Ingredients</label>
+              <label className="text-xs font-semibold text-[#6B6560]">{t.call.ingredients}</label>
               <button
                 type="button"
                 onClick={() =>

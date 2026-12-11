@@ -22,7 +22,7 @@ interface HomePageProps {
 const SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner'];
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigateToMeals }) => {
-  const { user, household, t, notify } = useApp();
+  const { user, household, language, t, notify } = useApp();
   const [selectedSlot, setSelectedSlot] = useState<MealSlot>('breakfast');
   const [slots, setSlots] = useState<Record<MealSlot, SlotPlanData> | null>(null);
   const [fairness, setFairness] = useState<FairnessMetrics | null>(null);
@@ -110,7 +110,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToMeals }) => {
           <h1 className="text-xl sm:text-2xl font-bold text-[#2C2A29]">{t.home.title}</h1>
         </div>
         <div className="text-[11px] text-[#6B6560] bg-white px-2.5 py-1 rounded-full border border-[#E5DDD0] shrink-0">
-          {new Date().toLocaleDateString(undefined, {
+          {new Date().toLocaleDateString(language+'-IN', { timeZone:'Asia/Kolkata',
             weekday: 'short',
             month: 'short',
             day: 'numeric',
@@ -131,7 +131,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToMeals }) => {
               role="tab"
               aria-selected={isSelected}
               onClick={() => setSelectedSlot(slot)}
-              className={`flex-1 min-h-[44px] px-3 rounded-full text-xs sm:text-sm font-semibold border flex items-center justify-center gap-1.5 transition-colors ${
+              className={`flex-1 min-w-0 [overflow-wrap:anywhere] min-h-[44px] py-1 px-1 sm:px-3 rounded-2xl text-xs sm:text-sm font-semibold border flex items-center justify-center gap-1.5 transition-colors ${
                 isSelected
                   ? 'bg-[#C86D51] text-white border-[#C86D51] shadow-xs'
                   : 'bg-white text-[#2C2A29] border-[#E5DDD0] hover:bg-[#F3EDE2]/60'

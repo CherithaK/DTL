@@ -1,4 +1,4 @@
-export type Language = 'en' | 'hi' | 'es';
+export type Language = 'en' | 'hi' | 'kn' | 'te' | 'ta';
 export type Role = 'admin' | 'cook' | 'member';
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner';
 export type PlanStatus =

@@ -54,7 +54,7 @@ app.use((err, _req, res, _next) => {
 });
 
 const PORT = Number(process.env.PORT || 3001);
-if (!process.env.VERCEL) app.listen(PORT, (error) => {
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') app.listen(PORT, (error) => {
   if (error) {
     console.error('Hearth could not start:', error.message);
     process.exitCode = 1;

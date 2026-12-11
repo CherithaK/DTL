@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiFetch, getStoredToken, setStoredToken } from '../api';
-import { getTranslations, TranslationDict } from '../i18n';
+import { getTranslations, normalizeLanguage, TranslationDict } from '../i18n';
 import { Household, Language, User } from '../types';
 
 interface ToastMessage {
@@ -32,8 +32,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [allergies, setAllergies] = useState<string[]>([]);
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem(LANG_KEY);
-    return saved === 'hi' || saved === 'es' ? saved : 'en';
+    return normalizeLanguage(saved);
   });
+  useEffect(() => {
+    document.documentElement.lang = language + '-IN';
+    localStorage.setItem(LANG_KEY, language);
+  }, [language]);
   const [loading, setLoading] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -63,10 +67,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setUser(data.user);
       setHousehold(data.household);
       setAllergies((data.allergies || []).map((a) => a.allergen));
-      if (data.user.language) {
-        setLanguageState(data.user.language);
-        localStorage.setItem(LANG_KEY, data.user.language);
-      }
+      setLanguageState(normalizeLanguage(data.user.language));
     } catch {
       setStoredToken(null);
       setUser(null);
@@ -82,7 +83,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setLanguage = async (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem(LANG_KEY, lang);
     if (user) {
       try {
         const res = await apiFetch<{ user: User }>('/api/auth/language', {
@@ -91,6 +91,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
         setUser(res.user);
       } catch (err) {
+        setLanguageState(language);
         notify((err as Error).message, 'error');
       }
     }

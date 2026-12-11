@@ -2,13 +2,13 @@ import React from 'react';
 import { Globe, LogOut, User as UserIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SUPPORTED_LANGUAGES } from '../i18n';
-import { Language } from '../types';
 
 export const SettingsPage: React.FC = () => {
   const { user, household, allergies, language, setLanguage, logout, t } = useApp();
 
+  const [changing, setChanging] = React.useState(false);
   const handleLogout = async () => {
-    if (!window.confirm('Log out of your account?')) return;
+    if (!window.confirm(t.call.logout)) return;
     await logout();
   };
 
@@ -24,7 +24,7 @@ export const SettingsPage: React.FC = () => {
       <header>
         <h1 className="text-2xl font-bold text-[#2C2A29]">{t.settings.title}</h1>
       </header>
-      {window.self === window.top && <a href="/mobile.html" className="hidden md:inline-flex rounded-xl border border-[#E5DDD0] bg-white px-4 py-3 text-sm font-semibold">Open phone preview</a>}
+      {window.self === window.top && <a href="/mobile.html" className="hidden md:inline-flex rounded-xl border border-[#E5DDD0] bg-white px-4 py-3 text-sm font-semibold">{t.call.preview}</a>}
 
       {/* Account Info */}
       <section className="bg-white rounded-2xl border border-[#E5DDD0] p-5 space-y-3">
@@ -40,14 +40,14 @@ export const SettingsPage: React.FC = () => {
           </div>
           <div className="bg-[#FAF7F2] rounded-xl p-3 border border-[#E5DDD0]">
             <p className="text-xs text-[#6B6560]">{t.onboarding.username}</p>
-            <p className="font-semibold text-[#2C2A29]">@{user?.username}</p>
+            <p className="font-semibold text-[#2C2A29] break-all">@{user?.username}</p>
           </div>
           <div className="bg-[#FAF7F2] rounded-xl p-3 border border-[#E5DDD0]">
             <p className="text-xs text-[#6B6560]">{t.people.changeRole}</p>
             <p className="font-semibold text-[#2C2A29]">{roleLabel}</p>
           </div>
           <div className="bg-[#FAF7F2] rounded-xl p-3 border border-[#E5DDD0]">
-            <p className="text-xs text-[#6B6560]">Household</p>
+            <p className="text-xs text-[#6B6560]">{t.call.household}</p>
             <p className="font-semibold text-[#2C2A29]">{household?.name || '—'}</p>
           </div>
         </div>
@@ -66,13 +66,18 @@ export const SettingsPage: React.FC = () => {
           <Globe className="w-4 h-4 text-[#C86D51]" />
           <h2>{t.settings.language}</h2>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-6 gap-2 sm:grid-cols-5">
           {SUPPORTED_LANGUAGES.map((lang) => (
             <button
               key={lang.code}
               type="button"
-              onClick={() => setLanguage(lang.code as Language)}
-              className={`min-h-[44px] rounded-xl text-xs font-semibold border transition-colors ${
+              lang={lang.code} aria-pressed={language === lang.code}
+              disabled={changing}
+              onClick={async () => {
+                setChanging(true);
+                try { await setLanguage(lang.code); } finally { setChanging(false); }
+              }}
+              className={`col-span-2 first:col-span-3 nth-2:col-span-3 sm:col-span-1 sm:first:col-span-1 sm:nth-2:col-span-1 min-h-[44px] rounded-xl text-xs font-semibold border transition-colors ${
                 language === lang.code
                   ? 'bg-[#C86D51] text-white border-[#C86D51]'
                   : 'bg-[#FAF7F2] text-[#2C2A29] border-[#E5DDD0] hover:bg-[#F3EDE2]'

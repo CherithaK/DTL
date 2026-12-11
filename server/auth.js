@@ -1,3 +1,4 @@
+import {appLanguage} from './languages.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import { db } from './db.js';
@@ -36,7 +37,7 @@ export function formatUser(row) {
     id: row.id,
     username: row.username,
     displayName: row.display_name,
-    language: row.language,
+    language: appLanguage(row.language),
     householdId: row.household_id,
     role: row.role,
     isCook: Boolean(row.is_cook),

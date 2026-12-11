@@ -1,14 +1,14 @@
 // Small, deterministic fallback when a speech or model subscription is unavailable.
 const patterns = {
-  breakfast: /breakfast|morning|ತಿಂಡಿ|ಬೆಳಗ್ಗೆ|नाश्त/,
-  lunch: /lunch|afternoon|ಮಧ್ಯಾಹ್ನ|दोपहर/,
-  dinner: /dinner|supper|evening|night|ರಾತ್ರಿ|रात/
+  breakfast: /breakfast|morning|ತಿಂಡಿ|ಬೆಳಗ್ಗೆ|नाश्त|ఉదయం|అల్పాహార|టిఫిన్|காலை|சிற்றுண்டி/,
+  lunch: /lunch|afternoon|ಮಧ್ಯಾಹ್ನ|दोपहर|మధ్యాహ్న|மதிய/,
+  dinner: /dinner|supper|evening|night|ರಾತ್ರಿ|रात|రాత్రి|இரவு/
 };
 const slots = Object.keys(patterns);
 const aliases = [
-  [/ದೋಸೆ|डोसा|dosai|dosae/g,'dosa'], [/ಇಡ್ಲಿ|इडली|idly/g,'idli'],
-  [/ಪನೀರ್|पनीर/g,'paneer'], [/ಅನ್ನ|चावल/g,'rice'], [/ಪಾಸ್ತಾ|पास्ता/g,'pasta'],
-  [/ಖಿಚಡಿ|खिचड़ी/g,'khichdi'], [/ಬಿರಿಯಾನಿ|बिरयानी|biriyani/g,'biryani']
+  [/ಮಸಾಲೆ ದೋಸೆ|ದೋಸೆ|डोसा|దోశ|దోసె|దోస|தோசை|dosai|dosae/g,'dosa'], [/ಇಡ್ಲಿ|इडली|ఇడ్లీ|ఇడ్లి|இட்லி|idly/g,'idli'],
+  [/ಪನೀರ್|पनीर|పనీర్|பனீர்/g,'paneer'], [/ಅನ್ನ|चावल|అన్నం|சாதம்/g,'rice'], [/ಪಾಸ್ತಾ|पास्ता|పాస్తా|பாஸ்தா/g,'pasta'],
+  [/ಖಿಚಡಿ|खिचड़ी|కిచిడి|கிச்சடி/g,'khichdi'], [/ಬಿರಿಯಾನಿ|बिरयानी|బిర్యానీ|பிரியாணி|biriyani/g,'biryani']
 ];
 export function requestedSlots(text) {
   return slots.filter(s=>patterns[s].test(text.toLowerCase()));
@@ -16,13 +16,13 @@ export function requestedSlots(text) {
 export function localPlan(input, meals, previous, language, proposed={}) {
   let q = input.toLowerCase();
   for (const [pattern,word] of aliases) q=q.replace(pattern,' '+word+' ');
-  const max = q.match(/(\d+)\s*(?:min|ನಿಮಿಷ|मिनट)/);
-  const quick = /quick|fast|light|easy|simple|ಬೇಗ|ಬೇಗನೆ|ಹಗುರ|जल्दी|हल्का/.test(q);
+  const max = q.match(/(\d+)\s*(?:min|ನಿಮಿಷ|मिनट|నిమిష|நிமிட)/);
+  const quick = /quick|fast|light|easy|simple|ಬೇಗ|ಬೇಗನೆ|ಹಗುರ|जल्दी|हल्का|త్వరగా|తేలిక|விரைவா|சீக்கிர|எளிய/.test(q);
   const exclude = [...q.matchAll(/(?:without|avoid|no|skip|don't want)\s+([a-z]+)/g)].map(m=>m[1]);
-  if (/vegetarian|\bveg\b|ಶಾಕಾಹಾರ|शाकाहारी/.test(q)) exclude.push('egg','chicken','mutton','fish','meat');
+  if (/vegetarian|\bveg\b|ಶಾಕಾಹಾರ|ಸಸ್ಯಾಹಾರ|शाकाहारी|శాకాహార|சைவ/.test(q)) exclude.push('egg','chicken','mutton','fish','meat');
   if (/vegan|dairy.free|no dairy/.test(q)) exclude.push('milk','paneer','curd','butter','ghee','cream','cheese','dairy');
   const words = (q.match(/[a-z]{3,}/g)||[]).filter(w=>!['for','and','with','the','make','change','tomorrow','all','plan','different','veg'].includes(w) && !exclude.includes(w));
-  const swap = /swap|change|instead|different|another|replace|ಬದಲ|ಬೇರೆ|बदल|दूसर/.test(q);
+  const swap = /swap|change|instead|different|another|replace|ಬದಲ|ಬೇರೆ|बदल|दूसर|మార్చ|వేరే|மாற்ற|வேறு/.test(q);
   const targets = requestedSlots(q.replace(/keep .*?(?:but |and )?(?=change|swap|replace|give me)/,''));
   const specificSwap=q.match(/(?:change|swap|replace|different|another|ಬದಲಿಸಿ|बदल)[^,.]{0,24}?(breakfast|lunch|dinner)/);
   if(specificSwap) targets.splice(0,targets.length,specificSwap[1]);
@@ -59,6 +59,8 @@ export function localPlan(input, meals, previous, language, proposed={}) {
     'en-IN': missing ? 'I couldn’t match '+missing+'. Try a different time or dish.'
       : revision ? 'How about '+selected[changed[0]].name+' for '+changed[0]+'? The other two meals stay the same.'
       : 'How about '+names[0]+' for breakfast, '+names[1]+' for lunch and '+names[2]+' for dinner? You can change any meal or tap Save.',
+    'te-IN': missing ? 'మరొక ఎంపిక చెప్పండి.' : revision ? selected[changed[0]].name+' ఎలా ఉంటుంది? మిగతా రెండు అలాగే ఉంచాను.' : 'రేపటికి '+list+'. ఏదైనా మార్చాలా?',
+    'ta-IN': missing ? 'வேறு விருப்பம் சொல்லுங்கள்.' : revision ? selected[changed[0]].name+' எப்படி இருக்கும்? மற்ற இரண்டையும் மாற்றவில்லை.' : 'நாளைக்கு '+list+'. ஏதாவது மாற்ற வேண்டுமா?',
     'kn-IN': missing ? 'ಇನ್ನೊಂದು ಆಯ್ಕೆ ಹೇಳಿ.' : 'ನಾಳೆಗೆ '+list+'. ಯಾವುದಾದರೂ ಊಟ ಬದಲಿಸಬೇಕಾ?',
     'hi-IN': missing ? 'कोई और विकल्प बताइए।' : 'कल के लिए '+list+'। क्या आप कुछ बदलना चाहेंगे?'
   };
