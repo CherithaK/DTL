@@ -12,10 +12,12 @@ export default async function handler(req, res) {
   if (req.url.split('?')[0] === '/api/health') return app(req,res);
   const path = '/tmp/hearth-' + randomUUID() + '.db';
   let conn;
+  let phase='read';
   const end = res.end;
   try {
     const snapshot = await get(filename, {access:'private',useCache:false});
     if (snapshot) writeFileSync(path, new Uint8Array(await new Response(snapshot.stream).arrayBuffer()));
+    phase='open';
     conn = new DatabaseSync(path);
     conn.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=DELETE;');
     await requestDb.run(conn, async () => {
@@ -24,6 +26,7 @@ export default async function handler(req, res) {
       const before = changes();
       // Buffer the API response until the write is durable. A racing edit
       // must never silently replace another household's changes.
+      phase='route';
       const args = await new Promise((resolve,reject) => {
         res.end = (...args) => { resolve(args); return res; };
         app(req,res,err => {
@@ -32,6 +35,7 @@ export default async function handler(req, res) {
         });
       });
       if (res.statusCode < 400 && changes() !== before) {
+        phase='write';
         await put(filename,readFileSync(path),{
           access:'private',addRandomSuffix:false,contentType:'application/octet-stream',
           ...(snapshot ? {allowOverwrite:true,ifMatch:snapshot.blob.etag} : {})
@@ -41,7 +45,7 @@ export default async function handler(req, res) {
       end.apply(res,args);
     });
   } catch (error) {
-    console.error('Storage request failed', error.name, error.code);
+    console.error('Storage request failed', phase, error.constructor.name, error.code, phase==='write' ? error.message.slice(0,180).replace(/[A-Za-z0-9_-]{25,}/g,'[redacted]') : '');
     res.end = end;
     if (!res.headersSent) {
       res.removeHeader('Content-Length');

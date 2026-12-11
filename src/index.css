@@ -35,3 +35,26 @@ h1, h2, h3, h4 {
 @media (max-width: 47.99rem) {
   nav[aria-label="Primary navigation"] { padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
+
+.kitchen-call {
+  background: radial-gradient(ellipse at top right, #44694f 0%, transparent 65%), #203e32;
+  box-shadow: 0 8px 20px #18352712;
+}
+.voice-mark {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 50px;
+  width: 50px;
+  color: #244232;
+  background: linear-gradient(140deg, #fff1ce, #efbf7f);
+  box-shadow: 0 0 0 5px #ffe4ab14;
+  margin: 0 4px;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .voice-mark.active { animation: breathe 1.6s infinite ease-in-out; }
+  @keyframes breathe {
+    50% { box-shadow: 0 0 0 9px #ffe4ab30; transform: scale(1.04); }
+  }
+}
+button:not(:disabled) { cursor: pointer; }
