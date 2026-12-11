@@ -46,17 +46,17 @@ export const PeoplePage: React.FC = () => {
   const handleCopyCode = () => {
     if (!householdInfo?.joiningCode) return;
     navigator.clipboard?.writeText(householdInfo.joiningCode);
-    notify('Joining code copied!', 'success');
+    notify(t.labels.copied, 'success');
   };
 
   const handleRegenerateCode = async () => {
-    if (!window.confirm('Generate a new joining code? The old code will stop working.')) return;
+    if (!window.confirm(t.labels.replaceCode)) return;
     try {
       const res = await apiFetch<{ joiningCode: string }>('/api/households/regenerate-code', {
         method: 'POST',
       });
       setHouseholdInfo((prev) => (prev ? { ...prev, joiningCode: res.joiningCode } : prev));
-      notify('New joining code generated', 'success');
+      notify(t.labels.updated, 'success');
     } catch (err) {
       notify((err as Error).message, 'error');
     }
@@ -79,7 +79,7 @@ export const PeoplePage: React.FC = () => {
           allergies: editAllergies,
         }),
       });
-      notify('Member profile updated', 'success');
+      notify(t.labels.updated, 'success');
       setEditingMember(null);
       await loadHousehold();
     } catch (err) {
@@ -104,7 +104,7 @@ export const PeoplePage: React.FC = () => {
           isCook: selectedRole === 'admin' ? selectedIsCook : selectedRole === 'cook',
         }),
       });
-      notify('Member role updated', 'success');
+      notify(t.labels.updated, 'success');
       setRoleMember(null);
       await loadHousehold();
     } catch (err) {
@@ -140,7 +140,7 @@ export const PeoplePage: React.FC = () => {
               className="min-h-[40px] px-3.5 rounded-xl bg-[#F3EDE2] hover:bg-[#E7DEC9] text-xs font-semibold text-[#2C2A29] inline-flex items-center gap-1.5"
             >
               <Copy className="w-3.5 h-3.5" />
-              Copy
+              {t.labels.copy}
             </button>
             <button
               type="button"
@@ -203,7 +203,7 @@ export const PeoplePage: React.FC = () => {
             <AllergySelector
               selected={editAllergies}
               onChange={setEditAllergies}
-              placeholder="Search or add allergies..."
+              placeholder={t.onboarding.allergyPlaceholder}
             />
           </div>
 
@@ -229,7 +229,7 @@ export const PeoplePage: React.FC = () => {
       <Modal
         open={roleMember !== null}
         onClose={() => setRoleMember(null)}
-        title={`Role for ${roleMember?.displayName || ''}`}
+        title={`${t.people.changeRole} · ${roleMember?.displayName || ''}`}
       >
         <form onSubmit={handleSaveRole} className="space-y-4">
           <div className="space-y-2">

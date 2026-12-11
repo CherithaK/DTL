@@ -1,3 +1,4 @@
+import {useApp} from '../context/AppContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus, Search, ShieldAlert, X } from 'lucide-react';
 
@@ -27,8 +28,9 @@ interface AllergySelectorProps {
 export const AllergySelector: React.FC<AllergySelectorProps> = ({
   selected,
   onChange,
-  placeholder = 'Search or select allergies...',
+  placeholder,
 }) => {
+  const {t} = useApp();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -93,7 +95,7 @@ export const AllergySelector: React.FC<AllergySelectorProps> = ({
               }
             }
           }}
-          placeholder={placeholder}
+          placeholder={placeholder || t.onboarding.allergyPlaceholder}
           className="flex-1 bg-transparent text-sm text-[#2C2A29] focus:outline-none py-2"
         />
         <button
@@ -136,12 +138,12 @@ export const AllergySelector: React.FC<AllergySelectorProps> = ({
               className="w-full px-3.5 py-2.5 text-left text-sm text-[#C86D51] font-semibold flex items-center gap-2 hover:bg-[#FAF7F2]"
             >
               <Plus className="w-4 h-4" />
-              <span>Add &ldquo;{cleanQuery}&rdquo;</span>
+              <span>{t.labels.add} &ldquo;{cleanQuery}&rdquo;</span>
             </button>
           )}
 
           {filtered.length === 0 && !canAddCustom && (
-            <p className="px-3.5 py-3 text-xs text-[#6B6560]">No matching allergies</p>
+            <p className="px-3.5 py-3 text-xs text-[#6B6560]">{t.labels.noResult}</p>
           )}
         </div>
       )}

@@ -73,13 +73,13 @@ export const PantryPage: React.FC = () => {
           method: 'PATCH',
           body: JSON.stringify({ name: itemName, quantity: Number(itemQty), unit: itemUnit }),
         });
-        notify('Ingredient updated', 'success');
+        notify(t.labels.updated, 'success');
       } else {
         await apiFetch('/api/pantry/items', {
           method: 'POST',
           body: JSON.stringify({ name: itemName, quantity: Number(itemQty), unit: itemUnit }),
         });
-        notify('Ingredient added', 'success');
+        notify(t.labels.updated, 'success');
       }
       setShowItemModal(false);
       await loadAll();
@@ -89,10 +89,10 @@ export const PantryPage: React.FC = () => {
   };
 
   const handleDeletePantryItem = async (item: PantryItem) => {
-    if (!window.confirm(`Remove ${item.name} from pantry?`)) return;
+    if (!window.confirm(`${t.labels.remove} · ${item.name}?`)) return;
     try {
       await apiFetch(`/api/pantry/items/${item.id}`, { method: 'DELETE' });
-      notify('Ingredient removed', 'success');
+      notify(t.labels.removed, 'success');
       await loadAll();
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -102,7 +102,7 @@ export const PantryPage: React.FC = () => {
   const handleSeedStarter = async () => {
     try {
       await apiFetch('/api/pantry/seed-starter', { method: 'POST' });
-      notify('Sample staples added to pantry', 'success');
+      notify(t.labels.updated, 'success');
       await loadAll();
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -162,7 +162,7 @@ export const PantryPage: React.FC = () => {
           })),
         }),
       });
-      notify('Added missing ingredients to shopping list', 'success');
+      notify(t.call.added, 'success');
       await loadAll();
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -271,7 +271,7 @@ export const PantryPage: React.FC = () => {
             </h2>
             {readyMeals.length === 0 ? (
               <p className="text-xs text-[#6B6560]">
-                No meals have all required ingredients in pantry yet.
+                {t.labels.noneReady}
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -360,7 +360,7 @@ export const PantryPage: React.FC = () => {
                 type="submit"
                 className="min-h-[40px] px-4 rounded-xl bg-[#C86D51] text-white text-xs font-semibold"
               >
-                Add
+                {t.labels.add}
               </button>
             </form>
           )}
@@ -424,7 +424,7 @@ export const PantryPage: React.FC = () => {
               required
               value={itemName}
               onChange={(e) => setItemName(e.target.value)}
-              placeholder="e.g. Basmati Rice"
+              placeholder={t.pantry.ingredientName}
               className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm"
             />
           </div>

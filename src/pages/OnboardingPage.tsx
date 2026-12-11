@@ -43,14 +43,14 @@ export const OnboardingPage: React.FC = () => {
           body: JSON.stringify({ username, displayName: displayName || username, password, language }),
         });
         await setAuthSession(res.token, res.user);
-        notify('Account created!', 'success');
+        notify(t.labels.account, 'success');
       } else {
         const res = await apiFetch<{ token: string; user: User }>('/api/auth/login', {
           method: 'POST',
           body: JSON.stringify({ username, password }),
         });
         await setAuthSession(res.token, res.user);
-        notify('Welcome back!', 'success');
+        notify(t.labels.welcome, 'success');
       }
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -68,13 +68,13 @@ export const OnboardingPage: React.FC = () => {
           method: 'POST',
           body: JSON.stringify({ name: householdName, isCook, allergies }),
         });
-        notify('Household created!', 'success');
+        notify(t.labels.created, 'success');
       } else {
         await apiFetch('/api/households/join', {
           method: 'POST',
           body: JSON.stringify({ joiningCode, allergies }),
         });
-        notify('Joined household!', 'success');
+        notify(t.labels.joined, 'success');
       }
       await refreshSession();
     } catch (err) {

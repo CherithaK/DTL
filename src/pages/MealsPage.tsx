@@ -81,7 +81,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
         body: JSON.stringify({ mealIds: nextIds }),
       });
       await loadData();
-      notify(exists ? 'Removed from preferences' : 'Added to your preferences', 'success');
+      notify(exists ? t.labels.removed : t.meals.selectedPref, 'success');
     } catch (err) {
       notify((err as Error).message, 'error');
     }
@@ -112,7 +112,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
           overrideReason,
         }),
       });
-      notify(`${finalisingMeal.name} finalised for ${t.slots[activeSlot]}!`, 'success');
+      notify(`${finalisingMeal.name} · ${t.statuses.meal_finalised}`, 'success');
       setFinalisingMeal(null);
       await loadData();
     } catch (err) {
@@ -136,7 +136,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
           })),
         }),
       });
-      notify(`Added ${missing.length} missing ingredient(s) to shopping list`, 'success');
+      notify(t.call.added+' · '+missing.length, 'success');
     } catch (err) {
       notify((err as Error).message, 'error');
     }
@@ -162,7 +162,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
           ingredients,
         }),
       });
-      notify('Custom meal added!', 'success');
+      notify(t.labels.updated, 'success');
       setShowAddModal(false);
       setCustomName('');
       setCustomDesc('');
@@ -190,7 +190,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#2C2A29]">{t.meals.title}</h1>
           <p className="text-xs text-[#6B6560] mt-0.5">
-            Tap any meal to view missing ingredients.
+            {t.labels.view}
           </p>
         </div>
         {canCook && (
@@ -258,7 +258,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
         <div className="bg-[#C86D51]/10 border border-[#C86D51]/30 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-[#A85339]">
           <Lock className="w-4 h-4 shrink-0" />
           <span>
-            <strong>{currentPlan.finalisedMeal.name}</strong> · {t.home.finalisedMeal} · 
+            <strong>{currentPlan.finalisedMeal.name}</strong> · {t.home.finalisedMeal} ·
             {t.slots[activeSlot]}.
           </span>
         </div>
@@ -269,7 +269,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
         <div className="p-8 text-center text-sm text-[#6B6560]">{t.common.loading}</div>
       ) : slotMeals.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#E5DDD0] p-6 text-center text-sm text-[#6B6560]">
-          No meals match &ldquo;{searchQuery}&rdquo;.
+          {t.labels.noResult} · &ldquo;{searchQuery}&rdquo;.
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -304,7 +304,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[#2C2A29] flex items-center gap-1.5">
                   <ShoppingBasket className="w-4 h-4 text-[#C86D51]" />
-                  Missing Ingredients ({inspectMeal.feasibility?.missingIngredients.length || 0})
+                  {t.meals.missing} ({inspectMeal.feasibility?.missingIngredients.length || 0})
                 </h4>
                 {canCook && (inspectMeal.feasibility?.missingIngredients.length || 0) > 0 && (
                   <button
@@ -320,7 +320,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
               {(inspectMeal.feasibility?.missingIngredients.length || 0) === 0 ? (
                 <div className="bg-[#E9F0EA] text-[#3F5C44] border border-[#C6D9C9] rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
                   <Check className="w-4 h-4" />
-                  All required ingredients are available in the pantry!
+                  {t.labels.allAvailable}
                 </div>
               ) : (
                 <ul className="space-y-1.5">
@@ -331,7 +331,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
                     >
                       <span className="font-semibold text-[#2C2A29]">{m.name}</span>
                       <span className="text-[#B84A39] font-medium">
-                        Need {m.shortfallQty} {m.unit} (have {m.availableQty})
+                        {t.meals.missing} · {m.shortfallQty} {m.unit} ({t.nav.pantry} · {m.availableQty})
                       </span>
                     </li>
                   ))}
@@ -343,7 +343,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
             {(inspectMeal.feasibility?.availableIngredients.length || 0) > 0 && (
               <div className="space-y-1.5">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[#3F5C44]">
-                  In Pantry ({inspectMeal.feasibility?.availableIngredients.length})
+                  {t.nav.pantry} ({inspectMeal.feasibility?.availableIngredients.length})
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {inspectMeal.feasibility?.availableIngredients.map((a) => (
@@ -378,7 +378,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
                 }}
                 className="flex-1 min-h-[44px] rounded-xl bg-[#5E7E63] text-white text-xs font-semibold disabled:opacity-50"
               >
-                {myPrefIds.includes(inspectMeal.id) ? 'Remove Preference' : t.meals.addToMyPrefs}
+                {myPrefIds.includes(inspectMeal.id) ? t.labels.remove : t.meals.addToMyPrefs}
               </button>
               {canCook && (
                 <button
@@ -413,7 +413,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
                   <div>
                     <p className="font-bold">{t.meals.allergyWarning}</p>
                     <p>
-                      Unsafe for:{' '}
+                      {t.meals.allergyWarning} ·
                       {finalisingMeal.allergySafety.unsafeFor
                         .map((u) => `${u.displayName} (${u.conflictingAllergens.join(', ')})`)
                         .join('; ')}
@@ -424,7 +424,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
 
             {fairness && fairness.underrepresentedNames.length > 0 && (
               <p className="text-xs text-[#9A631D] bg-[#FBF3E4] border border-[#EAD4AE] rounded-xl px-3 py-2">
-                Fairness note: Underrepresented recently:{' '}
+                {t.home.fairnessDesc}
                 <strong>{fairness.underrepresentedNames.join(', ')}</strong>
               </p>
             )}
@@ -446,7 +446,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
             {finalisingMeal.variations.length > 0 && (
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[#6B6560]">
-                  Meal Variations & Allergen-Free Options
+                  {t.labels.variations}
                 </label>
                 {finalisingMeal.variations.map((v) => {
                   const checked = selectedVariationIds.includes(v.id);
@@ -492,7 +492,7 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
                 type="text"
                 value={overrideReason}
                 onChange={(e) => setOverrideReason(e.target.value)}
-                placeholder="e.g. Using fresh batter before it spoils"
+                placeholder={t.home.overrideNote}
                 className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm"
               />
             </div>
@@ -525,19 +525,19 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
       >
         <form onSubmit={handleAddCustomMeal} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold text-[#6B6560] mb-1">Meal Name</label>
+            <label className="block text-xs font-semibold text-[#6B6560] mb-1">{t.labels.mealName}</label>
             <input
               type="text"
               required
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              placeholder="e.g. Vegetable Upma"
+              placeholder={t.labels.mealName}
               className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#6B6560] mb-1">Category</label>
+            <label className="block text-xs font-semibold text-[#6B6560] mb-1">{t.labels.category}</label>
             <select
               value={customCategory}
               onChange={(e) => setCustomCategory(e.target.value as MealSlot)}
@@ -552,25 +552,25 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#6B6560] mb-1">Description</label>
+            <label className="block text-xs font-semibold text-[#6B6560] mb-1">{t.labels.description}</label>
             <textarea
               rows={2}
               value={customDesc}
               onChange={(e) => setCustomDesc(e.target.value)}
-              placeholder="Short description..."
+              placeholder={t.labels.description}
               className="w-full p-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#6B6560] mb-1">
-              Known Allergens (comma-separated)
+              {t.labels.allergens}
             </label>
             <input
               type="text"
               value={customAllergens}
               onChange={(e) => setCustomAllergens(e.target.value)}
-              placeholder="e.g. dairy, peanuts"
+              placeholder={t.onboarding.allergyPlaceholder}
               className="w-full min-h-[42px] px-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-sm"
             />
             <label className="flex items-center gap-2 text-xs text-[#6B6560] mt-2 cursor-pointer">
@@ -597,14 +597,14 @@ export const MealsPage: React.FC<MealsPageProps> = ({ activeSlot, onChangeSlot }
                 }
                 className="text-xs font-semibold text-[#C86D51]"
               >
-                + Add row
+                + {t.labels.add}
               </button>
             </div>
             {customIngredients.map((ing, idx) => (
               <div key={idx} className="flex gap-2 items-center">
                 <input
                   type="text"
-                  placeholder="Ingredient"
+                  placeholder={t.pantry.ingredientName}
                   value={ing.name}
                   onChange={(e) => {
                     const next = [...customIngredients];

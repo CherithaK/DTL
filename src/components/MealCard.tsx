@@ -73,7 +73,7 @@ export const MealCard: React.FC<MealCardProps> = ({
             </h3>
             {isFinalised && (
               <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#C86D51] text-white">
-                Finalised
+                {t.home.finalisedMeal}
               </span>
             )}
           </div>

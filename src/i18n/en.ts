@@ -1,4 +1,28 @@
 export const en = {
+  labels: {
+    "add": "Add",
+    "copy": "Copy",
+    "copied": "Code copied",
+    "replaceCode": "Create a new code? The old code will stop working.",
+    "updated": "Changes saved",
+    "removed": "Removed",
+    "remove": "Remove",
+    "view": "Tap a dish to see which ingredients you need.",
+    "noResult": "No results",
+    "noneReady": "Every dish needs more ingredients.",
+    "allAvailable": "All ingredients are in the pantry.",
+    "mealName": "Dish name",
+    "category": "Category",
+    "description": "Description",
+    "allergens": "Known allergens, separated by commas",
+    "variations": "Variations and allergy alternatives",
+    "review": "Check the quantities used. Pantry stock changes only after confirmation.",
+    "estimated": "Estimate",
+    "welcome": "Welcome back!",
+    "account": "Account created",
+    "created": "Household created",
+    "joined": "Joined household"
+  },
   call: {
     "demo": "Try the voice demo",
     "demoHint": "Plan tomorrow’s meals with a sample family and pantry.",

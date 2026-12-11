@@ -222,7 +222,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToMeals }) => {
                     <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B84A39] bg-[#FCECE9] px-2.5 py-1.5 rounded-lg border border-[#E8BEB6]">
                       <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                       <span>
-                        Allergen alert for{' '}
+                        {t.meals.allergyWarning} ·
                         {activeData.finalisedMeal.allergySafety.unsafeFor
                           .map((u) => u.displayName)
                           .join(', ')}
@@ -363,8 +363,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToMeals }) => {
       >
         <form onSubmit={handleConfirmConsumption} className="space-y-4">
           <p className="text-xs text-[#6B6560]">
-            Review estimated ingredient usage and adjust to match what was actually used. Pantry
-            stock is only deducted after you confirm.
+            {t.labels.review}
           </p>
 
           <div className="space-y-2.5">
@@ -376,7 +375,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateToMeals }) => {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#2C2A29]">{item.ingredientName}</p>
                   <p className="text-xs text-[#6B6560]">
-                    Est: {item.estimatedQty} {item.unit} • In pantry: {item.currentPantryQty}{' '}
+                    {t.labels.estimated} · {item.estimatedQty} {item.unit} • {t.nav.pantry} · {item.currentPantryQty}{' '}
                     {item.pantryUnit}
                   </p>
                 </div>
