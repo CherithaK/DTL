@@ -19,4 +19,6 @@ Use **Call Hearth** on the laptop at `http://localhost:4180`. For live speech, p
 
 Show the cook's pantry on the laptop. Submit a breakfast preference from the phone. Refresh the meal plan on the laptop, review the preference, finalise breakfast and confirm the ingredients used. Return to Pantry to show the updated stock. If voice is configured, use **Call Hearth** to plan tomorrow's meals and ask for a different dinner before saving.
 
-For a website accessible beyond your Wi-Fi, an HTTPS tunnel to the running local server or a persistent Node.js 24 host with writable SQLite storage is required. Use a fresh demo household for a shared presentation.
+## Share a live website link
+
+With Hearth running, double-click **Share-Hearth-Website.cmd**. It downloads a pinned Cloudflare tunnel client on first use and prints a temporary public HTTPS address. Open that address in another browser or enter it in the APK for microphone access. Both devices use the same laptop database. Use a fresh demo household. Keep both windows and the internet connection open. Close the sharing window after presenting to end the link.

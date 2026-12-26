@@ -20,7 +20,9 @@ jobs:
           java-version: '17'
       - name: Build and verify signed Android APK
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
           bash demo/android/build.sh
       - name: Build website
         run: |
@@ -33,7 +35,7 @@ jobs:
           site="$RUNNER_TEMP/Hearth-Website"
           mkdir -p "$site"
           cp -R dist server "$site/"
-          cp package.json package-lock.json demo/Start-Hearth-Demo.cmd demo/DEMO.md "$site/"
+          cp package.json package-lock.json demo/Start-Hearth-Demo.cmd demo/Share-Hearth-Website.cmd demo/DEMO.md "$site/"
           cp demo-output/Hearth.apk "$site/dist/"
           (cd "$site" && npm ci --omit=dev --ignore-scripts)
           version=$(node -p "process.version")
@@ -62,3 +64,29 @@ jobs:
           name: Hearth-Website-Windows
           path: ${{ runner.temp }}/Hearth-Website/
           include-hidden-files: true
+  windows-check:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hearth-Website-Windows
+          path: demo-site
+      - name: Launch the portable website on Windows
+        shell: pwsh
+        working-directory: demo-site
+        run: |
+          $runtime = Start-Process -FilePath '.\Start-Hearth-Demo.cmd' -WindowStyle Hidden -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 30; $i++) {
+              try { $ready = (Invoke-RestMethod http://localhost:4180/api/health).ok } catch {}
+              if ($ready) { break }
+              Start-Sleep -Seconds 1
+            }
+            if (!$ready) { throw "The Windows launcher did not start the website" }
+            if ((Invoke-WebRequest http://localhost:4180/).Content -notmatch 'id="root"') { throw "Website HTML missing" }
+            Invoke-WebRequest http://localhost:4180/Hearth.apk -OutFile "$env:RUNNER_TEMP\phone.apk"
+            if ((Get-FileHash "$env:RUNNER_TEMP\phone.apk").Hash -ne (Get-FileHash 'dist\Hearth.apk').Hash) { throw "Android download mismatch" }
+          } finally { if (!$runtime.HasExited) { taskkill /PID $runtime.Id /T /F } }
