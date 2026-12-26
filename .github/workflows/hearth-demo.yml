@@ -1,0 +1,64 @@
+name: Build Hearth demo
+on:
+  push:
+    branches: [demo/hearth-final-project]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and verify signed Android APK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          bash demo/android/build.sh
+      - name: Build website
+        run: |
+          npm ci
+          npm run build
+      - name: Assemble portable Windows website
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/Hearth-Website"
+          mkdir -p "$site"
+          cp -R dist server "$site/"
+          cp package.json package-lock.json demo/Start-Hearth-Demo.cmd demo/DEMO.md "$site/"
+          cp demo-output/Hearth.apk "$site/dist/"
+          (cd "$site" && npm ci --omit=dev --ignore-scripts)
+          version=$(node -p "process.version")
+          archive="node-$version-win-x64.zip"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://nodejs.org/dist/$version/$archive"
+          curl -fsSLO "https://nodejs.org/dist/$version/SHASUMS256.txt"
+          grep "  $archive$" SHASUMS256.txt | sha256sum -c -
+          unzip -j "$archive" "node-$version-win-x64/node.exe" "node-$version-win-x64/LICENSE" -d "$site"
+      - name: Smoke-test packaged website and shared household
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/Hearth-Website"
+          DB_PATH="$RUNNER_TEMP/smoke.sqlite" PORT=4180 node server/index.js &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node "$GITHUB_WORKSPACE/demo/smoke.mjs"
+          curl -fsS http://localhost:4180/Hearth.apk | cmp dist/Hearth.apk -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hearth-Android
+          path: demo-output/Hearth.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hearth-Website-Windows
+          path: ${{ runner.temp }}/Hearth-Website/
+          include-hidden-files: true
