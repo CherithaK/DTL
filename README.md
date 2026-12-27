@@ -2,6 +2,20 @@
 
 Hearth helps a household decide what to cook. Members share a pantry, record allergies and submit meal preferences. A cook can review those choices, finalise a dish and confirm how much of each ingredient was used.
 
+## Get the final demo
+
+[Install Hearth.apk on Android](https://raw.githubusercontent.com/CherithaK/DTL/demo/hearth-final-project/public/Hearth.apk).
+
+On the Windows demo laptop, install Node.js 24 with npm, then clone the demo branch and start the website:
+
+```bat
+git clone --branch demo/hearth-final-project --single-branch https://github.com/CherithaK/DTL.git Hearth
+cd Hearth
+Start-Hearth.cmd
+```
+
+Keep the launcher open. Connect the phone to the same Wi-Fi and enter the laptop’s Wi-Fi address printed in the launcher. Create a household on the laptop, then use its joining code on the phone. For voice on the phone, run `demo\\Share-Hearth-Website.cmd` once the server is running and enter its HTTPS address in Hearth. Configure the voice key as described below.
+
 ## Run locally
 
 Use Node.js 24 and npm. From the repository root, install the dependencies and build the mobile web app.
